@@ -1183,10 +1183,10 @@
       float dist = max(1.2, -mv.z);
       float tw = 0.78 + 0.24 * sin(uTime * 3.6 + aPhase);
       float edgeBoost = uSpiral < 0.99 ? (1.0 + 0.65 * exp(-pow((uSpiral - aOrd) * 18.0 - 0.8, 2.0))) : 1.0;
-      gl_PointSize = clamp(aSize * 3.35 * uDpr * (6.9 / dist) * (0.88 + 0.16 * tw) * edgeBoost * (0.35 + 0.65 * vis), 1.5, 56.0);
-      float distFade = clamp(1.38 - (dist - 6.8) * 0.20, 0.30, 1.15);
-      vCol = aCol * (0.88 + 0.28 * tw) * edgeBoost;
-      vAlpha = vis * (aRole > 2.5 ? 0.45 : 0.96) * distFade;
+      gl_PointSize = clamp(aSize * 2.20 * uDpr * (7.2 / dist) * (0.88 + 0.16 * tw) * edgeBoost * (0.35 + 0.65 * vis), 1.4, 42.0);
+      float distFade = clamp(1.36 - (dist - 7.2) * 0.18, 0.30, 1.12);
+      vCol = aCol * (0.86 + 0.28 * tw) * edgeBoost;
+      vAlpha = vis * (aRole > 2.5 ? 0.42 : 0.90) * distFade;
     }
   `;
   const FS = `
@@ -1198,11 +1198,11 @@
       vec2 uv = gl_PointCoord * 2.0 - 1.0;
       float r2 = dot(uv, uv);
       if (r2 > 1.0) discard;
-      float core = exp(-r2 * 11.5);
-      float halo = exp(-r2 * 2.9) * 0.66;
-      vec3 col = vCol * halo + mix(vCol, vec3(1.0, 0.99, 0.95), 0.75) * core;
+      float core = exp(-r2 * 12.5);
+      float halo = exp(-r2 * 3.1) * 0.62;
+      vec3 col = vCol * halo + mix(vCol, vec3(1.0, 0.99, 0.95), 0.72) * core;
       float a = clamp((core + halo) * vAlpha, 0.0, 1.0);
-      gl_FragColor = vec4(col * a, a);
+      gl_FragColor = vec4(col, a);
     }
   `;
 
@@ -1457,14 +1457,14 @@
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.enable(gl.BLEND);
-    gl.blendFunc(gl.ONE, gl.ONE);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
 
     gl.bindBuffer(gl.ARRAY_BUFFER, bufPos);
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, posInterleaved);
 
     const aspect = W / Math.max(1, H);
-    const camDist = aspect < 0.75 ? 7.15 : 6.15;
-    const yOff = aspect < 0.75 ? -0.10 : -0.05;
+    const camDist = aspect < 0.75 ? 8.35 : 6.45;
+    const yOff = aspect < 0.75 ? -0.08 : -0.05;
 
     if (flowState === "cake_wish") {
       const flameY = 1.42;
