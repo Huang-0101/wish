@@ -1,0 +1,2162 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>00:00 · 有一份零点星光待签收</title>
+<meta name="description" content="跨过星河万顷，愿你眼里有光，心里有梦 · 轻触开启零点生日心愿礼">
+<meta name="format-detection" content="telephone=no,email=no">
+<meta property="og:type" content="website">
+<meta property="og:title" content="00:00 · 有一份零点星光待签收">
+<meta property="og:description" content="跨过星河万顷，愿你眼里有光，心里有梦 · 轻触开启零点生日心愿礼">
+<meta property="og:image" content="https://huang-0101.github.io/wish/cover.png">
+<meta property="og:url" content="https://huang-0101.github.io/wish/">
+<style>
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    position: fixed;
+    inset: 0;
+    background: #060818;
+    touch-action: none;
+    overscroll-behavior: none;
+    font-family: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", "PingFang SC", serif;
+    color: #fff8f0;
+  }
+  canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    pointer-events: none;
+  }
+  #bgCanvas { z-index: 1; }
+  #glCanvas { z-index: 3; }
+
+  #touchLayer {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    cursor: grab;
+  }
+  #touchLayer:active { cursor: grabbing; }
+
+  /* 顶部栏：左侧三形态切换胶囊 + 右侧纯净退出 & 八音盒按钮 */
+  .top-bar {
+    position: fixed;
+    top: max(14px, env(safe-area-inset-top, 14px));
+    left: 14px;
+    right: 14px;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    pointer-events: none;
+    transition: opacity 0.4s ease;
+  }
+  .morph-tabs {
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    padding: 3.5px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 226, 182, 0.28);
+    background: rgba(12, 16, 36, 0.56);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+  .m-tab {
+    padding: 5px 11px;
+    border-radius: 999px;
+    border: none;
+    background: transparent;
+    color: rgba(235, 238, 255, 0.65);
+    font-size: 11.5px;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    transition: all 0.28s ease;
+    outline: none;
+    white-space: nowrap;
+  }
+  .m-tab.active {
+    background: rgba(255, 214, 138, 0.24);
+    color: #fff4d6;
+    text-shadow: 0 0 8px rgba(255, 210, 125, 0.65);
+    box-shadow: inset 0 0 8px rgba(255, 222, 150, 0.22);
+  }
+
+  .top-right-btns {
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .circle-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 228, 182, 0.36);
+    background: rgba(12, 16, 36, 0.58);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: rgba(255, 238, 208, 0.9);
+    outline: none;
+    position: relative;
+    transition: all 0.25s ease;
+  }
+  .circle-btn svg {
+    width: 18px;
+    height: 18px;
+    fill: rgba(255, 238, 205, 0.9);
+  }
+  .circle-btn.playing {
+    border-color: rgba(255, 215, 130, 0.88);
+    box-shadow: 0 0 20px rgba(255, 195, 100, 0.5);
+  }
+  .circle-btn.playing svg { animation: spinNote 4.5s linear infinite; }
+  .circle-btn.muted::before {
+    content: "";
+    position: absolute;
+    width: 20px;
+    height: 1.5px;
+    background: rgba(255, 150, 160, 0.88);
+    transform: rotate(-42deg);
+  }
+  #exitPureBtn {
+    display: none;
+    width: auto;
+    height: 32px;
+    padding: 0 12px;
+    border-radius: 999px;
+    font-family: "PingFang SC", sans-serif;
+    font-size: 11px;
+  }
+  body.pure-mode .bottom-hud,
+  body.pure-mode .morph-tabs,
+  body.pure-mode .sub-caption {
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+  body.pure-mode #exitPureBtn { display: flex; opacity: 0.6; }
+  @keyframes spinNote { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+  /* ==========================================
+     序章 A：零点倒计时 23:59:58 -> 00:00:00
+     ========================================== */
+  .countdown-layer {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    transition: opacity 0.65s ease, transform 0.65s ease;
+  }
+  .countdown-layer.hidden {
+    opacity: 0;
+    transform: scale(1.08);
+    visibility: hidden;
+  }
+  .cd-sub {
+    font-family: "Georgia", serif;
+    font-style: italic;
+    font-size: clamp(11px, 2.8vw, 13.5px);
+    letter-spacing: 0.4em;
+    text-indent: 0.4em;
+    color: rgba(255, 224, 185, 0.8);
+    margin-bottom: 12px;
+  }
+  .cd-time {
+    font-family: "Didot", "Bodoni MT", "Georgia", serif;
+    font-size: clamp(42px, 12vw, 74px);
+    letter-spacing: 0.12em;
+    color: #fffaf2;
+    text-shadow: 0 0 24px rgba(255, 205, 140, 0.75), 0 0 54px rgba(255, 145, 175, 0.35);
+  }
+
+  /* ==========================================
+     序章 B：星光火漆冰蓝宝石礼盒拆封
+     ========================================== */
+  .gift-layer {
+    position: fixed;
+    inset: 0;
+    z-index: 28;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.55s ease, visibility 0.55s ease;
+  }
+  .gift-layer.active {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+  }
+  .gift-heading {
+    font-size: clamp(20px, 5.4vw, 29px);
+    letter-spacing: 0.16em;
+    color: #fff9ee;
+    text-shadow: 0 0 18px rgba(195, 225, 255, 0.6), 0 2px 10px rgba(0, 0, 0, 0.85);
+    margin-bottom: 24px;
+  }
+  .gift-svg-box {
+    width: clamp(190px, 50vw, 250px);
+    height: clamp(190px, 50vw, 250px);
+    cursor: pointer;
+    animation: floatBox 2.8s ease-in-out infinite;
+    filter: drop-shadow(0 16px 34px rgba(135, 195, 255, 0.28));
+  }
+  .gift-svg-box.bursting {
+    animation: burstOut 0.52s ease forwards;
+  }
+  .gift-click-tip {
+    margin-top: 18px;
+    font-family: "PingFang SC", sans-serif;
+    font-size: 12px;
+    letter-spacing: 0.2em;
+    color: rgba(215, 232, 255, 0.72);
+  }
+  @keyframes floatBox {
+    0%, 100% { transform: translateY(0) rotate(-1deg); }
+    50% { transform: translateY(-10px) rotate(1deg); }
+  }
+  @keyframes burstOut {
+    0% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.18); filter: brightness(1.9); opacity: 1; }
+    100% { transform: scale(1.65); filter: brightness(2.4) blur(8px); opacity: 0; }
+  }
+
+  /* ==========================================
+     形态 ② 专属：外围精选温柔马卡龙心愿便签环
+     ========================================== */
+  #miniNotesRing {
+    position: fixed;
+    inset: 0;
+    z-index: 8;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.65s ease;
+  }
+  #miniNotesRing.visible { opacity: 1; }
+  .macaron-note {
+    position: absolute;
+    width: clamp(128px, 33vw, 178px);
+    padding: 6px 10px;
+    border-radius: 7px;
+    color: #252730;
+    font-size: clamp(10px, 2.4vw, 12px);
+    line-height: 1.48;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.48);
+    transform: translate(-50%, -50%);
+  }
+
+  /* ==========================================
+     散成星海态：6 张暗金描边可换照片 & 3D 翻面 WISH 印章记忆墙
+     ========================================== */
+  .photo-wall {
+    position: fixed;
+    inset: 0;
+    z-index: 18;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.6s ease, visibility 0.6s ease;
+  }
+  .photo-wall.active {
+    opacity: 1;
+    visibility: visible;
+  }
+  .photo-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: clamp(12px, 2.6vw, 24px);
+    width: min(90vw, 640px);
+    margin-bottom: 58px;
+    perspective: 1100px;
+  }
+  @media (max-width: 600px) {
+    .photo-grid {
+      grid-template-columns: repeat(2, 1fr);
+      width: min(86vw, 336px);
+      gap: 10px 13px;
+      margin-bottom: 88px;
+    }
+  }
+  .polaroid-slot {
+    aspect-ratio: 0.78;
+    perspective: 1000px;
+    pointer-events: auto;
+    cursor: pointer;
+    transition: transform 0.58s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.4s ease, filter 0.4s ease;
+  }
+  .photo-wall.has-focus .polaroid-slot:not(.focused) {
+    opacity: 0.22;
+    filter: blur(2px);
+  }
+  .polaroid-slot.focused {
+    position: fixed;
+    left: 50%;
+    top: 45%;
+    width: min(68vw, 254px);
+    z-index: 50;
+    transform: translate(-50%, -50%) scale(1.05) !important;
+  }
+  .polaroid-inner {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    transform-style: preserve-3d;
+    transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .polaroid-slot.flipped .polaroid-inner { transform: rotateY(180deg); }
+  .card-face {
+    position: absolute;
+    inset: 0;
+    border-radius: 11px;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    overflow: hidden;
+    border: 1.2px solid rgba(235, 194, 140, 0.65);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.62);
+  }
+  .card-front {
+    background: linear-gradient(180deg, #161224 0%, #0e0b18 100%);
+    padding: 6.5px 6.5px 25px;
+    display: flex;
+    flex-direction: column;
+  }
+  .card-img-box {
+    flex: 1;
+    border-radius: 6px;
+    overflow: hidden;
+    background: #090812;
+  }
+  .card-img-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .card-caption { padding-top: 5px; text-align: center; line-height: 1.25; }
+  .cap-en { font-family: "Georgia", serif; font-style: italic; font-size: 9px; letter-spacing: 0.14em; color: rgba(242, 204, 152, 0.78); }
+  .cap-cn { margin-top: 2px; font-size: 11.5px; letter-spacing: 0.12em; color: #fff5ec; }
+
+  .card-back {
+    transform: rotateY(180deg);
+    background: radial-gradient(circle at 50% 30%, #1e1830 0%, #0d0a18 100%);
+    padding: 9px;
+  }
+  .card-back-frame {
+    width: 100%;
+    height: 100%;
+    border: 1px solid rgba(235, 195, 138, 0.48);
+    border-radius: 7px;
+    padding: 11px 9px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    text-align: center;
+  }
+  .wish-seal {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 1.2px solid #e8bd7a;
+    background: radial-gradient(circle, rgba(238, 194, 122, 0.24), transparent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: "Georgia", serif;
+    font-size: 8.5px;
+    letter-spacing: 0.12em;
+    color: #f8da9e;
+  }
+  .back-msg { font-size: 12px; line-height: 1.72; letter-spacing: 0.08em; color: #fdf0e4; white-space: pre-line; }
+  .back-foot { font-size: 9px; letter-spacing: 0.12em; color: rgba(235, 195, 145, 0.58); }
+
+  /* ==========================================
+     海风手写信笺 & 幸运祝福抽签浮层 (融合参考 1 精华)
+     ========================================== */
+  .letter-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 35;
+    background: rgba(5, 8, 22, 0.62);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.45s ease, visibility 0.45s ease;
+  }
+  .letter-modal.open {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+  }
+  .letter-card {
+    position: relative;
+    width: min(90vw, 380px);
+    padding: 22px 22px 18px;
+    border-radius: 14px;
+    background:
+      repeating-linear-gradient(transparent, transparent 26px, rgba(208, 180, 132, 0.26) 27px),
+      linear-gradient(180deg, #fffdf8 0%, #f9efdc 100%);
+    border: 1.5px solid #e4c180;
+    box-shadow: 0 18px 45px rgba(0, 0, 0, 0.65), 0 0 28px rgba(255, 212, 132, 0.28);
+    color: #3c2c18;
+  }
+  .letter-close {
+    position: absolute;
+    top: 10px;
+    right: 12px;
+    border: none;
+    background: transparent;
+    color: #9e7840;
+    font-size: 18px;
+    cursor: pointer;
+  }
+  .letter-head-orn {
+    text-align: center;
+    color: #c89542;
+    font-size: 12.5px;
+    letter-spacing: 0.28em;
+    margin-bottom: 10px;
+  }
+  .letter-text {
+    font-family: "STKaiti", "Kaiti SC", "KaiTi", "Songti SC", serif;
+    font-size: clamp(13.5px, 3.6vw, 15px);
+    line-height: 27px;
+    letter-spacing: 0.05em;
+    white-space: pre-wrap;
+    min-height: 188px;
+  }
+  .fortune-box {
+    margin-top: 12px;
+    padding: 9px 12px;
+    border-radius: 9px;
+    background: rgba(235, 198, 132, 0.18);
+    border: 1px dashed rgba(196, 148, 72, 0.55);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .fortune-txt {
+    font-size: 12px;
+    color: #543d20;
+    line-height: 1.45;
+  }
+  .fortune-btn {
+    padding: 5px 11px;
+    border-radius: 999px;
+    border: 1px solid #d4a24e;
+    background: linear-gradient(135deg, #fbeac7, #efc87e);
+    color: #3d280c;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  /* ==========================================
+     顶部/主祝福标题与底部悬浮控制坞
+     ========================================== */
+  .hero-blessing {
+    position: fixed;
+    top: max(62px, calc(env(safe-area-inset-top, 14px) + 48px));
+    left: 0;
+    right: 0;
+    z-index: 12;
+    text-align: center;
+    padding: 0 20px;
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity 0.65s ease, transform 0.65s ease;
+  }
+  .hero-blessing.show {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  .hb-en {
+    font-family: "Georgia", cursive, serif;
+    font-style: italic;
+    font-size: clamp(13px, 3.5vw, 17px);
+    letter-spacing: 0.18em;
+    color: #f6cf8a;
+    text-shadow: 0 0 12px rgba(255, 206, 120, 0.55);
+  }
+  .hb-cn {
+    margin-top: 3px;
+    font-size: clamp(18px, 4.8vw, 26px);
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    color: #fffaf0;
+    text-shadow: 0 0 16px rgba(255, 208, 132, 0.62), 0 2px 10px rgba(0, 0, 0, 0.85);
+  }
+
+  .sub-caption {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: max(70px, calc(env(safe-area-inset-bottom, 12px) + 58px));
+    z-index: 20;
+    text-align: center;
+    padding: 0 18px;
+    font-size: clamp(12.5px, 3.3vw, 15px);
+    letter-spacing: 0.15em;
+    color: rgba(255, 238, 218, 0.9);
+    text-shadow: 0 0 12px rgba(255, 195, 130, 0.55), 0 2px 8px rgba(0, 0, 0, 0.9);
+    pointer-events: none;
+    transition: opacity 0.4s ease;
+  }
+
+  .bottom-hud {
+    position: fixed;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: max(14px, env(safe-area-inset-bottom, 10px));
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    gap: clamp(4px, 1.2vw, 8px);
+    padding: 6px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 224, 185, 0.24);
+    background: rgba(12, 15, 34, 0.72);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.58);
+    max-width: 96vw;
+    overflow-x: auto;
+    transition: opacity 0.4s ease;
+  }
+  .bottom-hud::-webkit-scrollbar { display: none; }
+  .hud-btn {
+    height: 30px;
+    padding: 0 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 226, 190, 0.22);
+    background: rgba(255, 255, 255, 0.06);
+    color: rgba(255, 242, 226, 0.9);
+    font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+    font-size: 11px;
+    white-space: nowrap;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    outline: none;
+    transition: all 0.25s ease;
+  }
+  .hud-btn:active { transform: scale(0.94); }
+  .hud-btn.gold {
+    border-color: rgba(255, 238, 198, 0.88);
+    background: linear-gradient(135deg, #faecc8, #eab968);
+    color: #382208;
+    font-weight: 600;
+  }
+  .theme-orbs {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 0 3px;
+  }
+  .orb {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(255, 255, 255, 0.4);
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: transform 0.22s ease, border-color 0.22s ease;
+  }
+  .orb.active {
+    transform: scale(1.22);
+    border-color: #fff;
+    box-shadow: 0 0 9px rgba(255, 230, 190, 0.9);
+  }
+  @media (max-width: 580px) {
+    .bottom-hud {
+      width: min(93vw, 362px);
+      flex-wrap: wrap;
+      justify-content: center;
+      border-radius: 20px;
+      padding: 7px 9px;
+      gap: 5px 6px;
+      overflow-x: visible;
+    }
+    .hud-btn {
+      height: 28px;
+      padding: 0 8.5px;
+      font-size: 10.5px;
+    }
+    .orb {
+      width: 15px;
+      height: 15px;
+    }
+    .sub-caption {
+      bottom: max(96px, calc(env(safe-area-inset-bottom, 10px) + 84px));
+      font-size: 12px;
+    }
+  }
+</style>
+</head>
+<body>
+<div style="position:absolute;width:0;height:0;overflow:hidden;opacity:0;pointer-events:none"><img src="cover.png" alt="00:00" onerror="this.remove()"></div>
+
+<canvas id="bgCanvas"></canvas>
+<div id="miniNotesRing"></div>
+<canvas id="glCanvas"></canvas>
+<div id="touchLayer"></div>
+
+<!-- 顶部三形态切换与音乐控制 -->
+<div class="top-bar">
+  <div class="morph-tabs">
+    <button class="m-tab active" data-shape="cake">🎂 星蝶蛋糕</button>
+    <button class="m-tab" data-shape="bears">🧸 愿望与朋友</button>
+    <button class="m-tab" data-shape="tree">🎄 璀璨星树</button>
+  </div>
+  <div class="top-right-btns">
+    <button class="circle-btn" id="exitPureBtn">退出纯净</button>
+    <button class="circle-btn muted" id="musicBtn" aria-label="播放或停止生日音乐" title="生日音乐">
+      <svg viewBox="0 0 24 24"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg>
+    </button>
+  </div>
+</div>
+
+<!-- 序章 A：零点星光倒计时 -->
+<div class="countdown-layer" id="cdLayer">
+  <div class="cd-sub" id="cdSub">TONIGHT · COUNTDOWN</div>
+  <div class="cd-time" id="cdTime">23 : 59 : 58</div>
+</div>
+
+<!-- 序章 B：待签收冰蓝丝带蓝宝石礼盒 -->
+<div class="gift-layer" id="giftLayer">
+  <div class="gift-heading">您有一份零点礼包待签收</div>
+  <div class="gift-svg-box" id="giftBox">
+    <svg viewBox="0 0 260 260" width="100%" height="100%">
+      <defs>
+        <linearGradient id="uBoxL" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f0f5fc"/><stop offset="100%" stop-color="#cddaea"/></linearGradient>
+        <linearGradient id="uBoxR" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#dfe8f4"/><stop offset="100%" stop-color="#b4c6dc"/></linearGradient>
+        <linearGradient id="uRib" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#d9eeff"/><stop offset="55%" stop-color="#9ac3e8"/><stop offset="100%" stop-color="#73a1cf"/></linearGradient>
+        <radialGradient id="uGem" cx="38%" cy="35%" r="65%"><stop offset="0%" stop-color="#c2e8ff"/><stop offset="40%" stop-color="#367bc8"/><stop offset="100%" stop-color="#0b224c"/></radialGradient>
+      </defs>
+      <ellipse cx="130" cy="222" rx="84" ry="20" fill="rgba(125,180,255,0.18)"/>
+      <polygon points="44,126 130,164 130,224 44,184" fill="url(#uBoxL)" stroke="#c5d4e6" stroke-width="0.8"/>
+      <polygon points="130,164 216,126 216,184 130,224" fill="url(#uBoxR)" stroke="#b3c4d8" stroke-width="0.8"/>
+      <polygon points="79,141 95,148 95,208 79,200" fill="url(#uRib)"/>
+      <polygon points="165,148 181,141 181,200 165,208" fill="url(#uRib)"/>
+      <polygon points="38,108 130,148 130,167 38,127" fill="#e5eef8"/>
+      <polygon points="130,148 222,108 222,127 130,167" fill="#cbd9ea"/>
+      <polygon points="130,70 222,108 130,148 38,108" fill="#ffffff" stroke="#d6e4f2"/>
+      <polygon points="76,88 93,81 185,122 168,130" fill="url(#uRib)"/>
+      <polygon points="168,81 185,88 93,130 76,122" fill="url(#uRib)"/>
+      <ellipse cx="102" cy="98" rx="33" ry="14" transform="rotate(-18 102 98)" fill="#f7fbff" stroke="#cddff2" stroke-dasharray="3,2"/>
+      <ellipse cx="158" cy="98" rx="33" ry="14" transform="rotate(18 158 98)" fill="#f7fbff" stroke="#cddff2" stroke-dasharray="3,2"/>
+      <path d="M130,98 C102,68 68,82 82,106 C92,120 116,110 130,102 Z" fill="url(#uRib)" stroke="#e6f3ff"/>
+      <path d="M130,98 C158,68 192,82 178,106 C168,120 144,110 130,102 Z" fill="url(#uRib)" stroke="#e6f3ff"/>
+      <ellipse cx="130" cy="100" rx="13.5" ry="16.5" fill="#e8eff8" stroke="#9ab4d4" stroke-width="1.4"/>
+      <ellipse cx="130" cy="100" rx="9.5" ry="12.5" fill="url(#uGem)"/>
+      <ellipse cx="127" cy="95" rx="3" ry="4.2" fill="rgba(255,255,255,0.78)"/>
+    </svg>
+  </div>
+  <div class="gift-click-tip">轻触拆开这份零点惊喜</div>
+</div>
+
+<!-- 顶部主祝语横幅（无任何名字、无任何年龄） -->
+<div class="hero-blessing" id="heroBlessing">
+  <div class="hb-en" id="hbEn">— · 00:00 Make a Wish · —</div>
+  <div class="hb-cn" id="hbCn">生日快乐，愿你眼里有光，心里有梦</div>
+</div>
+
+<!-- 散成星海态：6 张可换照片 & 3D 翻面 WISH 印章卡片墙 -->
+<div class="photo-wall" id="photoWall">
+  <div class="photo-grid" id="photoGrid"></div>
+</div>
+
+<!-- 海风手写信笺 + 幸运心愿签弹窗 -->
+<div class="letter-modal" id="letterModal">
+  <div class="letter-card" id="letterCard">
+    <button class="letter-close" id="closeLetterBtn" title="关闭">✕</button>
+    <div class="letter-head-orn">— ☾ · 海风星光来信 · ☽ —</div>
+    <div class="letter-text" id="typedLetter"></div>
+    <div class="fortune-box">
+      <div class="fortune-txt" id="fortuneText">✦ 好运签：随口说过的小愿望，后来都一一成了真</div>
+      <button class="fortune-btn" id="drawFortuneBtn">🎲 抽一签</button>
+    </div>
+  </div>
+</div>
+
+<div class="sub-caption" id="subCaption">零点倒数，为你揭晓今晚的星河与心愿</div>
+
+<!-- 底部集大成控制坞 -->
+<div class="bottom-hud" id="bottomHud">
+  <button class="hud-btn" id="btnShowreel">▶ 演播</button>
+  <div class="theme-orbs">
+    <div class="orb active" data-theme="0" title="玫瑰星河" style="background:radial-gradient(circle at 35% 30%,#ffd6e4,#e87a9f)"></div>
+    <div class="orb" data-theme="1" title="暖金香槟" style="background:radial-gradient(circle at 35% 30%,#fff2c6,#dba24a)"></div>
+    <div class="orb" data-theme="2" title="冰蓝夜海" style="background:radial-gradient(circle at 35% 30%,#d9f3ff,#5ba4e6)"></div>
+    <div class="orb" data-theme="3" title="翡翠极光" style="background:radial-gradient(circle at 35% 30%,#d4ffef,#36b88d)"></div>
+  </div>
+  <button class="hud-btn gold" id="btnScatter">✦ 散成星海</button>
+  <button class="hud-btn" id="btnBlow">🕯 吹蜡烛</button>
+  <button class="hud-btn" id="btnLetter">💌 读来信</button>
+  <button class="hud-btn" id="btnUpload">🖼 换照片</button>
+  <button class="hud-btn" id="btnPure">◎ 纯净</button>
+</div>
+
+<input type="file" id="fileInput" accept="image/*" multiple style="display:none">
+
+<script>
+(() => {
+  "use strict";
+
+  document.addEventListener("gesturestart", e => e.preventDefault(), { passive: false });
+  document.addEventListener("dblclick", e => e.preventDefault(), { passive: false });
+  document.addEventListener("touchmove", e => {
+    if (e.touches.length > 1) e.preventDefault();
+  }, { passive: false });
+
+  const bgCanvas = document.getElementById("bgCanvas");
+  const bgCtx = bgCanvas.getContext("2d");
+  const glCanvas = document.getElementById("glCanvas");
+  const touchLayer = document.getElementById("touchLayer");
+  const cdLayer = document.getElementById("cdLayer");
+  const cdSub = document.getElementById("cdSub");
+  const cdTime = document.getElementById("cdTime");
+  const giftLayer = document.getElementById("giftLayer");
+  const giftBox = document.getElementById("giftBox");
+  const heroBlessing = document.getElementById("heroBlessing");
+  const hbEn = document.getElementById("hbEn");
+  const hbCn = document.getElementById("hbCn");
+  const subCaption = document.getElementById("subCaption");
+  const miniNotesRing = document.getElementById("miniNotesRing");
+  const photoWall = document.getElementById("photoWall");
+  const photoGrid = document.getElementById("photoGrid");
+  const letterModal = document.getElementById("letterModal");
+  const fileInput = document.getElementById("fileInput");
+
+  let W = window.innerWidth;
+  let H = window.innerHeight;
+  let DPR = Math.min(window.devicePixelRatio || 1, 2);
+  const isMobile = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) || W < 768;
+  const cores = navigator.hardwareConcurrency || 4;
+  const perfTier = cores >= 8 ? 1.0 : (cores >= 4 ? 0.85 : 0.68);
+  const BASE_COUNT = Math.floor((isMobile ? 10200 : 14800) * perfTier);
+
+  // ==========================================
+  // 1. WebAudio 水晶八音盒《祝你生日快乐》合成器
+  // ==========================================
+  const musicBtn = document.getElementById("musicBtn");
+  let audioCtx = null, isPlaying = false, melodyTimer = null, masterGain = null, reverbNode = null;
+
+  const NOTE = {
+    REST: 0,
+    C3: 130.81, F3: 174.61, G3: 196.00, A3: 220.00, Bb3: 233.08,
+    C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.00, A4: 440.00, Bb4: 466.16,
+    C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, A5: 880.00, Bb5: 932.33, C6: 1046.50
+  };
+
+  const SONG = [
+    [NOTE.C5, 0.75, null], [NOTE.C5, 0.25, null],
+    [NOTE.D5, 1.0, [NOTE.F3, NOTE.A3, NOTE.C4]],
+    [NOTE.C5, 1.0, null],
+    [NOTE.F5, 1.0, [NOTE.A3, NOTE.C4]],
+    [NOTE.E5, 2.0, [NOTE.C3, NOTE.G3, NOTE.Bb3]],
+    [NOTE.C5, 0.75, null], [NOTE.C5, 0.25, null],
+    [NOTE.D5, 1.0, [NOTE.C3, NOTE.G3, NOTE.Bb3]],
+    [NOTE.C5, 1.0, null],
+    [NOTE.G5, 1.0, [NOTE.G3, NOTE.Bb3, NOTE.E4]],
+    [NOTE.F5, 2.0, [NOTE.F3, NOTE.A3, NOTE.C4]],
+    [NOTE.C5, 0.75, null], [NOTE.C5, 0.25, null],
+    [NOTE.C6, 1.0, [NOTE.F3, NOTE.A3, NOTE.F4]],
+    [NOTE.A5, 1.0, null],
+    [NOTE.F5, 1.0, [NOTE.C4, NOTE.F4]],
+    [NOTE.E5, 1.0, [NOTE.Bb3, NOTE.D4, NOTE.G4]],
+    [NOTE.D5, 1.8, [NOTE.Bb3, NOTE.D4, NOTE.F4]],
+    [NOTE.Bb5, 0.75, null], [NOTE.Bb5, 0.25, null],
+    [NOTE.A5, 1.0, [NOTE.F3, NOTE.C4, NOTE.F4]],
+    [NOTE.F5, 1.0, null],
+    [NOTE.G5, 1.0, [NOTE.C3, NOTE.G3, NOTE.E4]],
+    [NOTE.F5, 2.6, [NOTE.F3, NOTE.A3, NOTE.C4, NOTE.F4]],
+    [NOTE.REST, 0.8, null]
+  ];
+
+  function initAudio() {
+    if (audioCtx) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    audioCtx = new AC();
+    masterGain = audioCtx.createGain();
+    masterGain.gain.value = 0.74;
+
+    const delay = audioCtx.createDelay();
+    delay.delayTime.value = 0.24;
+    const fb = audioCtx.createGain();
+    fb.gain.value = 0.28;
+    const wet = audioCtx.createGain();
+    wet.gain.value = 0.32;
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.value = 2600;
+
+    delay.connect(filter); filter.connect(fb); fb.connect(delay);
+    delay.connect(wet); wet.connect(masterGain);
+    masterGain.connect(audioCtx.destination);
+    reverbNode = delay;
+  }
+
+  function playNote(freq, startTime, duration, vol = 0.22, isChord = false) {
+    if (!audioCtx || freq <= 0) return;
+    const osc1 = audioCtx.createOscillator();
+    osc1.type = isChord ? "triangle" : "sine";
+    osc1.frequency.setValueAtTime(freq, startTime);
+    const osc2 = audioCtx.createOscillator();
+    osc2.type = "sine";
+    osc2.frequency.setValueAtTime(freq * (isChord ? 2 : 3), startTime);
+
+    const g1 = audioCtx.createGain(), g2 = audioCtx.createGain();
+    const decay = isChord ? Math.max(duration * 1.4, 1.3) : Math.max(duration * 1.35, 0.95);
+    g1.gain.setValueAtTime(0.0001, startTime);
+    g1.gain.linearRampToValueAtTime(vol, startTime + 0.014);
+    g1.gain.exponentialRampToValueAtTime(0.0008, startTime + decay);
+
+    g2.gain.setValueAtTime(0.0001, startTime);
+    g2.gain.linearRampToValueAtTime(isChord ? vol * 0.12 : vol * 0.22, startTime + 0.006);
+    g2.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.24);
+
+    osc1.connect(g1); osc2.connect(g2);
+    g1.connect(masterGain); g2.connect(masterGain);
+    if (reverbNode) g1.connect(reverbNode);
+
+    osc1.start(startTime); osc2.start(startTime);
+    osc1.stop(startTime + decay + 0.05); osc2.stop(startTime + 0.35);
+  }
+
+  let stepIdx = 0, nextNoteTime = 0;
+  function scheduleLoop() {
+    if (!isPlaying || !audioCtx) return;
+    while (nextNoteTime < audioCtx.currentTime + 0.25) {
+      const [freq, beats, chord] = SONG[stepIdx];
+      const dur = beats * 0.46;
+      if (freq > 0) playNote(freq, nextNoteTime, dur, 0.23, false);
+      if (chord) chord.forEach((cf, i) => playNote(cf, nextNoteTime + i * 0.035, dur * 1.4, 0.075, true));
+      nextNoteTime += dur;
+      stepIdx = (stepIdx + 1) % SONG.length;
+    }
+    melodyTimer = setTimeout(scheduleLoop, 80);
+  }
+
+  function startMusic() {
+    initAudio();
+    if (!audioCtx) return;
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    if (!isPlaying) {
+      isPlaying = true;
+      masterGain.gain.cancelScheduledValues(audioCtx.currentTime);
+      masterGain.gain.setValueAtTime(0.74, audioCtx.currentTime);
+      stepIdx = 0;
+      nextNoteTime = audioCtx.currentTime + 0.06;
+      musicBtn.classList.add("playing");
+      musicBtn.classList.remove("muted");
+      scheduleLoop();
+    }
+  }
+
+  let userMuted = false;
+  musicBtn.addEventListener("click", e => {
+    e.stopPropagation();
+    if (!isPlaying) {
+      userMuted = false;
+      startMusic();
+    } else {
+      userMuted = true;
+      isPlaying = false;
+      clearTimeout(melodyTimer);
+      masterGain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.25);
+      musicBtn.classList.remove("playing");
+      musicBtn.classList.add("muted");
+    }
+  });
+
+  function tryAutoUnlockAudio() {
+    if (!userMuted && !isPlaying) startMusic();
+  }
+  document.addEventListener("WeixinJSBridgeReady", tryAutoUnlockAudio, false);
+  if (window.WeixinJSBridge && typeof window.WeixinJSBridge.invoke === "function") {
+    window.WeixinJSBridge.invoke("getNetworkType", {}, tryAutoUnlockAudio);
+  }
+  const onFirstGesture = () => {
+    tryAutoUnlockAudio();
+    window.removeEventListener("touchstart", onFirstGesture);
+    window.removeEventListener("pointerdown", onFirstGesture);
+  };
+  window.addEventListener("touchstart", onFirstGesture, { passive: true });
+  window.addEventListener("pointerdown", onFirstGesture, { passive: true });
+
+  // ==========================================
+  // 2. 融合三大组件 UI：星海6张翻面记忆照片墙 + 朋友便签环 + 海风手写信与抽签
+  // ==========================================
+  const PHOTO_META = [
+    { en: "00:00",       cn: "零点烟花", tilt: -4.2, msg: "岁岁常欢愉，\n万事皆胜意。\n愿往后每一程，\n都有星河相伴。" },
+    { en: "MAKE A WISH", cn: "星火星夜", tilt:  2.8, msg: "愿你眼里有光，\n心里有梦。\n所有悄悄许下的心愿，\n都会生根发芽。" },
+    { en: "WITH FRIENDS",cn: "愿望与朋友",tilt: -3.0, msg: "生日不该只有蛋糕，\n还有温暖的祝愿，\n与一直陪在你身边的\n真诚与欢喜。" },
+    { en: "SEA BREEZE",  cn: "海风来信", tilt:  3.4, msg: "今晚的海风与星光，\n替你吹走所有疲惫。\n记得把温柔也多留\n一份给自己。" },
+    { en: "STARLIGHT",   cn: "玫瑰星河", tilt: -2.4, msg: "跨过星河万顷，\n愿你被世界温柔相待，\n自在从容，\n闪闪发光。" },
+    { en: "FOREVER",     cn: "岁岁常安", tilt:  3.8, msg: "三餐温暖，四季清宁。\n祝过生日的你：\n生日快乐，\n年年皆胜意。" }
+  ];
+
+  function paintArtwork(idx) {
+    const c = document.createElement("canvas");
+    c.width = 260; c.height = 260;
+    const g = c.getContext("2d");
+    const pals = [
+      ["#061326", "#16324f", "255,216,135"],
+      ["#1c0d16", "#3b1d28", "255,195,120"],
+      ["#0c1228", "#242c54", "185,220,255"],
+      ["#0a1530", "#2f2c5c", "255,205,155"],
+      ["#15071c", "#381432", "255,168,210"],
+      ["#090d1c", "#1d223b", "255,225,160"]
+    ];
+    const [c1, c2, rgb] = pals[idx % pals.length];
+    const bg = g.createLinearGradient(0, 0, 0, 260);
+    bg.addColorStop(0, c1); bg.addColorStop(1, c2);
+    g.fillStyle = bg; g.fillRect(0, 0, 260, 260);
+    g.globalCompositeOperation = "lighter";
+
+    if (idx === 0 || idx === 1) {
+      const cx = 130, cy = idx === 0 ? 92 : 128;
+      for (let i = 0; i < 80; i++) {
+        const a = (i / 80) * Math.PI * 2;
+        const r = 16 + Math.random() * 72;
+        g.strokeStyle = `rgba(${rgb}, ${0.35 + Math.random() * 0.55})`;
+        g.lineWidth = 1.4;
+        g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); g.stroke();
+      }
+    } else {
+      for (let i = 0; i < 65; i++) {
+        const x = Math.random() * 260, y = Math.random() * 240;
+        const r = 2 + Math.pow(Math.random(), 2.2) * 20;
+        const rg = g.createRadialGradient(x, y, 0.5, x, y, r);
+        rg.addColorStop(0, `rgba(${rgb}, 0.72)`);
+        rg.addColorStop(1, `rgba(${rgb}, 0)`);
+        g.fillStyle = rg; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+      }
+    }
+    return c.toDataURL("image/png");
+  }
+
+  const cardSlots = [];
+  const cardImgs = [];
+  PHOTO_META.forEach((m, i) => {
+    const slot = document.createElement("div");
+    slot.className = "polaroid-slot";
+    slot.style.transform = `rotate(${m.tilt}deg)`;
+    slot.innerHTML = `
+      <div class="polaroid-inner">
+        <div class="card-face card-front">
+          <div class="card-img-box"><img src="${paintArtwork(i)}" alt="${m.cn}"></div>
+          <div class="card-caption">
+            <div class="cap-en">${m.en}</div>
+            <div class="cap-cn">${m.cn}</div>
+          </div>
+        </div>
+        <div class="card-face card-back">
+          <div class="card-back-frame">
+            <div class="wish-seal">WISH</div>
+            <div class="back-msg">${m.msg}</div>
+            <div class="back-foot">${m.en} · ${m.cn}</div>
+          </div>
+        </div>
+      </div>
+    `;
+    slot.addEventListener("click", e => {
+      e.stopPropagation();
+      if (!slot.classList.contains("focused")) {
+        cardSlots.forEach(s => s.classList.remove("focused", "flipped"));
+        photoWall.classList.add("has-focus");
+        slot.classList.add("focused");
+        setTimeout(() => slot.classList.add("flipped"), 110);
+      } else {
+        slot.classList.remove("flipped");
+        setTimeout(() => {
+          slot.classList.remove("focused");
+          photoWall.classList.remove("has-focus");
+        }, 240);
+      }
+    });
+    photoGrid.appendChild(slot);
+    cardSlots.push(slot);
+    cardImgs.push(slot.querySelector("img"));
+  });
+
+  photoWall.addEventListener("click", () => {
+    if (photoWall.classList.contains("has-focus")) {
+      cardSlots.forEach(s => s.classList.remove("focused", "flipped"));
+      photoWall.classList.remove("has-focus");
+    }
+  });
+
+  // 形态 ②（愿望与朋友）精选 8 张温柔马卡龙环绕便签（绝不挡中间小熊与蛋糕）
+  const MACARON_NOTES = [
+    ["#f8e39c", "岁月漫行，愿你持一份澄澈，所行之处尽是春光。"],
+    ["#f7c6d0", "愿春风解意，消解万般愁绪，日日得见欢喜。"],
+    ["#bee3f8", "山途漫漫，愿心有闲云，不困纷扰，自在从容。"],
+    ["#c1ebd8", "愿行至何处，都有清风相候，繁花相迎。"],
+    ["#dfd2ff", "浮生匆忙，惟愿三餐温软，四季安宁，心事从容。"],
+    ["#ffd9c0", "愿眼底常存清光，前路少遇荆棘，归途总有暖意。"],
+    ["#f8e39c", "愿不必强求圆满，自有细碎美好岁岁相伴。"],
+    ["#bee3f8", "愿烟火不息，欢喜不歇，日子清宁，常伴好梦。"]
+  ];
+
+  function layoutMacaronNotes() {
+    miniNotesRing.innerHTML = "";
+    const portrait = W < H;
+    const coords = portrait
+      ? [[24, 18, -4], [76, 18, 4], [22, 26, 3], [78, 26, -3], [22, 70, -3], [78, 70, 3], [25, 78, 2], [75, 78, -2]]
+      : [[16, 24, -4], [84, 24, 4], [13, 42, 3], [87, 42, -3], [14, 60, -3], [86, 60, 3], [18, 76, 2], [82, 76, -2]];
+    MACARON_NOTES.forEach(([bg, txt], i) => {
+      const d = document.createElement("div");
+      d.className = "macaron-note";
+      d.style.background = bg;
+      d.style.left = coords[i][0] + "%";
+      d.style.top = coords[i][1] + "%";
+      d.style.transform = `translate(-50%, -50%) rotate(${coords[i][2]}deg)`;
+      d.textContent = txt;
+      miniNotesRing.appendChild(d);
+    });
+  }
+  layoutMacaronNotes();
+
+  // 海风手写信 & 抽签逻辑（无名字、无年龄）
+  const LETTER_STR =
+    "见信如晤，展信舒颜：\n" +
+    "想把今晚的海风与零点星光装进信封，\n" +
+    "让它替你吹走过往所有的疲惫。\n" +
+    "往后的日子，愿你有很多个\n" +
+    "不用定闹钟的清晨，也有挚友相伴\n" +
+    "把一顿晚饭吃到月亮升起。\n" +
+    "还有一个小小的偏心——\n" +
+    "愿你分给世界的温柔，\n" +
+    "也记得多留一份给自己。\n" +
+    "生日快乐，岁岁常欢愉 ♥";
+
+  const FORTUNES = [
+    "✦ 好运签：随口说过的小愿望，后来都一一成了真",
+    "✦ 安眠签：今夜的梦里有海，醒来枕边有阳光",
+    "✦ 顺遂签：所求皆如愿，所行化坦途，多喜乐长安宁",
+    "✦ 惊喜签：转角遇见好风景，心里装着的事都有好消息",
+    "✦ 自在签：心有闲云，一路有花，活成自己喜欢的模样"
+  ];
+  let fortuneIdx = 0, letterTypeTimer = null;
+
+  function openLetterModal() {
+    letterModal.classList.add("open");
+    clearInterval(letterTypeTimer);
+    const el = document.getElementById("typedLetter");
+    el.textContent = "";
+    let p = 0;
+    letterTypeTimer = setInterval(() => {
+      p++;
+      el.textContent = LETTER_STR.slice(0, p);
+      if (p >= LETTER_STR.length) clearInterval(letterTypeTimer);
+    }, 38);
+  }
+  document.getElementById("btnLetter").addEventListener("click", e => { e.stopPropagation(); openLetterModal(); });
+  document.getElementById("closeLetterBtn").addEventListener("click", () => {
+    clearInterval(letterTypeTimer);
+    letterModal.classList.remove("open");
+  });
+  letterModal.addEventListener("click", e => {
+    if (e.target === letterModal) { clearInterval(letterTypeTimer); letterModal.classList.remove("open"); }
+  });
+  document.getElementById("drawFortuneBtn").addEventListener("click", () => {
+    fortuneIdx = (fortuneIdx + 1) % FORTUNES.length;
+    document.getElementById("fortuneText").textContent = FORTUNES[fortuneIdx];
+  });
+
+  // ==========================================
+  // 3. 三大 3D 粒子奇观预烘焙：星蝶蛋糕 (cake) + 8只小熊朋友围坐 (bears) + 璀璨分形星树 (tree)
+  // ==========================================
+  function makePreset() {
+    return {
+      x: new Float32Array(BASE_COUNT),
+      y: new Float32Array(BASE_COUNT),
+      z: new Float32Array(BASE_COUNT),
+      r: new Float32Array(BASE_COUNT),
+      g: new Float32Array(BASE_COUNT),
+      b: new Float32Array(BASE_COUNT),
+      size: new Float32Array(BASE_COUNT),
+      ord: new Float32Array(BASE_COUNT),
+      role: new Float32Array(BASE_COUNT),
+      tier: new Uint8Array(BASE_COUNT)
+    };
+  }
+
+  const SHAPE_CAKE  = makePreset();
+  const SHAPE_BEARS = makePreset();
+  const SHAPE_TREE  = makePreset();
+
+  const THEMES = [
+    { main: [0.98, 0.56, 0.74], sub: [1.00, 0.90, 0.94], acc: [1.00, 0.84, 0.52] }, // 玫瑰星河
+    { main: [0.98, 0.78, 0.36], sub: [1.00, 0.95, 0.80], acc: [1.00, 0.62, 0.30] }, // 暖金香槟
+    { main: [0.38, 0.78, 1.00], sub: [0.88, 0.96, 1.00], acc: [0.76, 0.88, 1.00] }, // 冰蓝夜海
+    { main: [0.22, 0.86, 0.66], sub: [0.86, 0.98, 0.94], acc: [1.00, 0.85, 0.46] }  // 翡翠极光
+  ];
+  let currentTheme = 0;
+
+  // 1) 构建形态 ①：螺旋点亮星蝶三层蛋糕 + 金色五角星烛火
+  function buildStarButterflyCake(P) {
+    let idx = 0;
+    const nRings = Math.floor(BASE_COUNT * 0.11);
+    const nBody  = Math.floor(BASE_COUNT * 0.42);
+    const nCream = Math.floor(BASE_COUNT * 0.20);
+    const nBfly  = Math.floor(BASE_COUNT * 0.08);
+    const nCand  = Math.floor(BASE_COUNT * 0.05);
+    const nStarF = Math.floor(BASE_COUNT * 0.07);
+
+    const tiers = [
+      { y0: -1.14, y1: -0.44, r: 1.20, rIn: 0.86, sc: 22, o0: 0.10, o1: 0.38 },
+      { y0: -0.44, y1:  0.18, r: 0.86, rIn: 0.54, sc: 16, o0: 0.38, o1: 0.64 },
+      { y0:  0.18, y1:  0.70, r: 0.54, rIn: 0.00, sc: 12, o0: 0.64, o1: 0.84 }
+    ];
+
+    for (let k = 0; k < nRings; k++, idx++) {
+      const ri = k % 3;
+      const r = 1.34 + ri * 0.20 + (Math.random() - 0.5) * 0.03;
+      const a = Math.random() * Math.PI * 2;
+      P.x[idx] = Math.cos(a) * r; P.y[idx] = -1.16; P.z[idx] = Math.sin(a) * r;
+      P.ord[idx] = ri * 0.03 + (a / 6.283) * 0.03;
+      P.tier[idx] = ri % 2; P.size[idx] = 2.1 + Math.random() * 1.8; P.role[idx] = 0;
+    }
+
+    for (let k = 0; k < nBody; k++, idx++) {
+      const pk = Math.random();
+      const ti = pk < 0.46 ? 0 : (pk < 0.78 ? 1 : 2);
+      const t = tiers[ti], a = Math.random() * Math.PI * 2;
+      if (Math.random() < 0.32) {
+        const rad = Math.sqrt(t.rIn * t.rIn * 0.82 + Math.random() * (t.r * t.r - t.rIn * t.rIn * 0.82));
+        P.x[idx] = Math.cos(a) * rad; P.y[idx] = t.y1; P.z[idx] = Math.sin(a) * rad;
+        P.ord[idx] = t.o1 - 0.03 + (a / 6.283) * 0.03;
+        P.tier[idx] = 1; P.size[idx] = 2.2 + Math.random() * 1.8;
+      } else {
+        const hf = Math.random();
+        P.x[idx] = Math.cos(a) * t.r; P.y[idx] = t.y0 + hf * (t.y1 - t.y0); P.z[idx] = Math.sin(a) * t.r;
+        P.ord[idx] = t.o0 + hf * (t.o1 - t.o0 - 0.05) + ((hf * 3 + a / 6.283) % 1) * 0.05;
+        P.tier[idx] = ti === 1 ? 1 : 0; P.size[idx] = 2.1 + Math.random() * 2.0;
+      }
+      P.role[idx] = 0;
+    }
+
+    for (let k = 0; k < nCream; k++, idx++) {
+      if (k < nCream * 0.22) {
+        const t = Math.random() * Math.PI * 2, lobe = Math.cos(2 * t);
+        P.x[idx] = Math.cos(t) * Math.abs(lobe) * 0.34;
+        P.y[idx] = -0.15 + Math.sin(t) * Math.abs(lobe) * 0.20;
+        P.z[idx] = 0.90 + Math.abs(lobe) * 0.06;
+        P.ord[idx] = 0.63; P.tier[idx] = 2; P.size[idx] = 3.0 + Math.random() * 1.8; P.role[idx] = 1;
+        continue;
+      }
+      const t = tiers[k % 3], a = Math.random() * Math.PI * 2;
+      if (Math.random() < 0.55) {
+        const up = Math.random() < 0.58;
+        const rad = t.r + 0.03 + 0.022 * Math.cos(a * t.sc);
+        P.x[idx] = Math.cos(a) * rad;
+        P.y[idx] = (up ? t.y1 : t.y0 + 0.02) + 0.02 * Math.sin(a * t.sc);
+        P.z[idx] = Math.sin(a) * rad;
+        P.ord[idx] = up ? t.o1 : t.o0; P.tier[idx] = 1; P.size[idx] = 2.9 + Math.random() * 2.0;
+      } else {
+        const dr = Math.abs(Math.sin(a * t.sc * 0.5));
+        P.x[idx] = Math.cos(a) * (t.r + 0.02);
+        P.y[idx] = t.y1 - 0.08 - dr * ((t.y1 - t.y0) * 0.36);
+        P.z[idx] = Math.sin(a) * (t.r + 0.02);
+        P.ord[idx] = t.o1; P.tier[idx] = 2; P.size[idx] = 2.5 + Math.random() * 1.8;
+      }
+      P.role[idx] = 1;
+    }
+
+    const bflies = [
+      { a: 0.4, r: 1.32, y: -0.42, s: 0.22 },
+      { a: 2.0, r: 1.02, y:  0.14, s: 0.19 },
+      { a: 3.7, r: 1.28, y: -0.18, s: 0.21 },
+      { a: 5.2, r: 0.78, y:  0.54, s: 0.17 }
+    ];
+    for (let k = 0; k < nBfly; k++, idx++) {
+      const bf = bflies[k % 4], t = Math.random() * Math.PI * 2;
+      const rc = (Math.exp(Math.sin(t)) - 2 * Math.cos(4 * t)) * 0.28 * Math.pow(Math.random(), 0.45) * bf.s;
+      const lx = Math.cos(t) * rc, ly = Math.sin(t) * rc, wf = Math.abs(lx) * 0.55;
+      P.x[idx] = Math.cos(bf.a) * bf.r - Math.sin(bf.a) * lx + Math.cos(bf.a) * wf;
+      P.y[idx] = bf.y + ly;
+      P.z[idx] = Math.sin(bf.a) * bf.r + Math.cos(bf.a) * lx + Math.sin(bf.a) * wf;
+      P.ord[idx] = 0.74; P.tier[idx] = 2; P.size[idx] = 2.7 + Math.random() * 2.0; P.role[idx] = 2;
+    }
+
+    for (let k = 0; k < nCand; k++, idx++) {
+      const hf = Math.random(), a = Math.random() * Math.PI * 2;
+      P.x[idx] = Math.cos(a) * 0.044; P.y[idx] = 0.70 + hf * 0.46; P.z[idx] = Math.sin(a) * 0.044;
+      P.ord[idx] = 0.86 + hf * 0.06; P.tier[idx] = 1; P.size[idx] = 2.5 + Math.random() * 1.4; P.role[idx] = 0;
+    }
+
+    // 顶端立体五角星烛火 (融合参考 1 标志性五角星火苗！)
+    const starY = 1.32;
+    for (let k = 0; k < nStarF; k++, idx++) {
+      if (k < 24) {
+        P.x[idx] = (Math.random() - 0.5) * 0.03;
+        P.y[idx] = starY + (Math.random() - 0.5) * 0.03;
+        P.z[idx] = (Math.random() - 0.5) * 0.03;
+        P.size[idx] = 8.8 + Math.random() * 3.5;
+      } else {
+        const arm = Math.floor(Math.random() * 5);
+        const ang = (arm / 5) * Math.PI * 2 + Math.PI / 2;
+        const dist = Math.pow(Math.random(), 1.4) * 0.24;
+        const sp = (1 - dist / 0.26) * 0.05;
+        P.x[idx] = Math.cos(ang) * dist + (Math.random() - 0.5) * sp;
+        P.y[idx] = starY + Math.sin(ang) * dist + (Math.random() - 0.5) * sp;
+        P.z[idx] = (Math.random() - 0.5) * sp * 1.3;
+        P.size[idx] = 3.2 + Math.random() * 3.2;
+      }
+      P.ord[idx] = 0.95; P.tier[idx] = 3;
+      P.r[idx] = 1.0; P.g[idx] = 0.92; P.b[idx] = 0.52;
+      P.role[idx] = 4; // 烛火角色，可被吹灭
+    }
+
+    for (; idx < BASE_COUNT; idx++) {
+      const a = Math.random() * Math.PI * 2, r = 0.8 + Math.random() * 1.9;
+      P.x[idx] = Math.cos(a) * r; P.y[idx] = -1.2 + Math.random() * 2.9; P.z[idx] = Math.sin(a) * r;
+      P.ord[idx] = 0.35 + Math.random() * 0.6; P.tier[idx] = 2; P.size[idx] = 2.0 + Math.random() * 2.2; P.role[idx] = 5;
+    }
+  }
+
+  // 2) 构建形态 ②：8只戴蝴蝶结的3D粒子小熊朋友围坐圆桌生日蛋糕 (融合参考 2 灵魂！)
+  function sampleSph(cx, cy, cz, rx, ry, rz) {
+    const u = Math.random() * 2 - 1, phi = Math.random() * Math.PI * 2, sq = Math.sqrt(1 - u * u);
+    const sh = 0.85 + 0.15 * Math.random();
+    return [cx + rx * sh * sq * Math.cos(phi), cy + ry * sh * u, cz + rz * sh * sq * Math.sin(phi)];
+  }
+
+  function buildFriendsBears(P) {
+    let idx = 0;
+    const TABLE_Y = -0.56;
+    const nTable = Math.floor(BASE_COUNT * 0.14);
+    const nCake  = Math.floor(BASE_COUNT * 0.20);
+    const nFlame = Math.floor(BASE_COUNT * 0.04);
+    const nAmb   = Math.floor(BASE_COUNT * 0.05);
+    const nBears = BASE_COUNT - (nTable + nCake + nFlame + nAmb);
+
+    for (let k = 0; k < nTable; k++, idx++) {
+      const a = Math.random() * Math.PI * 2, r = 1.15 * Math.sqrt(Math.random());
+      P.x[idx] = Math.cos(a) * r; P.y[idx] = TABLE_Y + (Math.random() - 0.5) * 0.02; P.z[idx] = Math.sin(a) * r;
+      P.r[idx] = 0.74; P.g[idx] = 0.84; P.b[idx] = 1.0;
+      P.tier[idx] = 4; P.ord[idx] = 0.1; P.size[idx] = 1.9 + Math.random() * 1.5; P.role[idx] = 0;
+    }
+
+    for (let k = 0; k < nCake; k++, idx++) {
+      const upper = Math.random() < 0.4;
+      const r = upper ? 0.30 : 0.46;
+      const y0 = upper ? TABLE_Y + 0.35 : TABLE_Y + 0.01;
+      const y1 = upper ? TABLE_Y + 0.64 : TABLE_Y + 0.35;
+      const a = Math.random() * Math.PI * 2;
+      if (k < nCake * 0.08) {
+        P.x[idx] = Math.cos(a) * 0.032; P.y[idx] = TABLE_Y + 0.64 + Math.random() * 0.26; P.z[idx] = Math.sin(a) * 0.032;
+        P.r[idx] = 1.0; P.g[idx] = 0.24; P.b[idx] = 0.30;
+      } else if (Math.random() < 0.32) {
+        const rad = r * Math.sqrt(Math.random());
+        P.x[idx] = Math.cos(a) * rad; P.y[idx] = y1; P.z[idx] = Math.sin(a) * rad;
+        P.r[idx] = 1.0; P.g[idx] = 0.99; P.b[idx] = 1.0;
+      } else {
+        P.x[idx] = Math.cos(a) * r; P.y[idx] = y0 + Math.random() * (y1 - y0); P.z[idx] = Math.sin(a) * r;
+        P.r[idx] = 0.96; P.g[idx] = 0.97; P.b[idx] = 1.0;
+      }
+      P.tier[idx] = 4; P.ord[idx] = 0.3; P.size[idx] = 2.2 + Math.random() * 1.6; P.role[idx] = 0;
+    }
+
+    for (let k = 0; k < nFlame; k++, idx++) {
+      const fh = Math.random(), envR = Math.sin(Math.pow(fh, 0.6) * Math.PI) * 0.065 * Math.sqrt(Math.random());
+      const a = Math.random() * Math.PI * 2;
+      P.x[idx] = Math.cos(a) * envR; P.y[idx] = TABLE_Y + 0.91 + fh * 0.26; P.z[idx] = Math.sin(a) * envR;
+      P.r[idx] = 1.0; P.g[idx] = fh < 0.4 ? 0.92 : 0.38; P.b[idx] = 0.20;
+      P.tier[idx] = 3; P.ord[idx] = 0.9; P.size[idx] = 4.5 + Math.random() * 2.8; P.role[idx] = 4;
+    }
+
+    const styles = [
+      { f: [0.70, 0.45, 0.26], m: [0.96, 0.88, 0.76], bw: [1.0, 0.42, 0.64] },
+      { f: [0.34, 0.27, 0.25], m: [0.86, 0.78, 0.72], bw: [0.38, 0.80, 1.0] },
+      { f: [0.94, 0.92, 0.88], m: [1.00, 0.98, 0.96], bw: [1.0, 0.30, 0.36] },
+      { f: [0.64, 0.40, 0.23], m: [0.95, 0.85, 0.72], bw: [1.0, 0.84, 0.28] },
+      { f: [0.30, 0.25, 0.28], m: [0.84, 0.76, 0.74], bw: [0.82, 0.58, 1.0] },
+      { f: [0.92, 0.88, 0.82], m: [1.00, 0.96, 0.92], bw: [0.36, 0.88, 0.68] },
+      { f: [0.72, 0.48, 0.30], m: [0.98, 0.90, 0.80], bw: [1.0, 0.54, 0.36] },
+      { f: [0.36, 0.26, 0.23], m: [0.88, 0.80, 0.72], bw: [1.0, 0.72, 0.86] }
+    ];
+    const perB = Math.floor(nBears / 8);
+    for (let b = 0; b < 8; b++) {
+      const cnt = (b === 7) ? (BASE_COUNT - nAmb - idx) : perB;
+      const ang = (b / 8) * Math.PI * 2 + 0.2;
+      const bx0 = Math.cos(ang) * 1.44, bz0 = Math.sin(ang) * 1.44, by0 = TABLE_Y - 0.14;
+      const fx = -Math.cos(ang), fz = -Math.sin(ang), rx = -fz, rz = fx;
+      const st = styles[b];
+      for (let m = 0; m < cnt; m++, idx++) {
+        const pt = Math.random();
+        let lx = 0, ly = 0, lz = 0, cr = st.f[0], cg = st.f[1], cb = st.f[2], sz = 2.0 + Math.random() * 1.4;
+        if (pt < 0.34) [lx, ly, lz] = sampleSph(0, 0.61, 0, 0.25, 0.24, 0.24);
+        else if (pt < 0.63) {
+          if (Math.random() < 0.25) { [lx, ly, lz] = sampleSph(0, 0.22, 0.14, 0.13, 0.15, 0.10); cr = st.m[0]; cg = st.m[1]; cb = st.m[2]; }
+          else [lx, ly, lz] = sampleSph(0, 0.23, 0, 0.22, 0.25, 0.21);
+        } else if (pt < 0.73) {
+          const sd = Math.random() < 0.5 ? -1 : 1;
+          [lx, ly, lz] = sampleSph(sd * 0.19, 0.83, -0.02, 0.09, 0.09, 0.07);
+        } else if (pt < 0.80) {
+          [lx, ly, lz] = sampleSph(0, 0.57, 0.22, 0.09, 0.07, 0.06);
+          cr = st.m[0]; cg = st.m[1]; cb = st.m[2];
+        } else if (pt < 0.92) {
+          const sd = Math.random() < 0.5 ? -1 : 1, ta = Math.random();
+          [lx, ly, lz] = sampleSph(sd * (0.21 - ta * 0.08), 0.33, 0.06 + ta * 0.17, 0.07, 0.07, 0.09);
+        } else {
+          const sd = Math.random() < 0.5 ? -1 : 1;
+          [lx, ly, lz] = sampleSph(sd * 0.06, 0.42, 0.19, 0.05, 0.036, 0.03);
+          cr = st.bw[0]; cg = st.bw[1]; cb = st.bw[2]; sz = 2.9;
+        }
+        P.x[idx] = bx0 + rx * lx + fx * lz;
+        P.y[idx] = by0 + ly;
+        P.z[idx] = bz0 + rz * lx + fz * lz;
+        P.r[idx] = cr; P.g[idx] = cg; P.b[idx] = cb;
+        P.tier[idx] = 4; P.ord[idx] = 0.5; P.size[idx] = sz; P.role[idx] = 0;
+      }
+    }
+
+    for (; idx < BASE_COUNT; idx++) {
+      const a = Math.random() * Math.PI * 2, r = 0.7 + Math.random() * 2.0;
+      P.x[idx] = Math.cos(a) * r; P.y[idx] = -1.0 + Math.random() * 2.4; P.z[idx] = Math.sin(a) * r;
+      P.r[idx] = 1.0; P.g[idx] = 0.88; P.b[idx] = 0.62;
+      P.tier[idx] = 4; P.ord[idx] = 0.7; P.size[idx] = 2.0 + Math.random() * 2.0; P.role[idx] = 5;
+    }
+  }
+
+  // 3) 构建形态 ③：9层分形璀璨星光圣诞许愿树
+  function buildStarTree(P) {
+    let idx = 0;
+    const nFol  = Math.floor(BASE_COUNT * 0.54);
+    const nRib  = Math.floor(BASE_COUNT * 0.16);
+    const nOrn  = Math.floor(BASE_COUNT * 0.07);
+    const nStar = Math.floor(BASE_COUNT * 0.06);
+    const nBase = Math.floor(BASE_COUNT * 0.10);
+    const Y_BOT = -1.48, TREE_H = 3.05, TIERS = 9;
+
+    for (let k = 0; k < nFol; k++, idx++) {
+      const tier = Math.min(TIERS - 1, Math.floor((1 - Math.sqrt(Math.random())) * TIERS));
+      const tn = tier / TIERS, topH = (tier + 1) / TIERS;
+      const maxR = (1.03 - tn * 0.90) * 1.28;
+      const brs = Math.max(5, Math.round(9 - tn * 4));
+      const ba = (Math.floor(Math.random() * brs) / brs) * Math.PI * 2 + tier * 0.58;
+      const t = 0.08 + 0.92 * Math.pow(Math.random(), 0.62);
+      const ang = ba + (Math.random() - 0.5) * (0.58 + 0.34 * (1 - t)) * (Math.PI * 2 / brs);
+      const r = maxR * t * (0.93 + 0.12 * Math.random());
+      const droop = (0.34 * t * t - 0.08 * t * t * t) * (1.08 - tn * 0.52);
+      P.x[idx] = Math.cos(ang) * r;
+      P.y[idx] = Y_BOT + topH * TREE_H - droop - (1 - t) * (TREE_H / TIERS) * 0.24 + (Math.random() - 0.5) * 0.06;
+      P.z[idx] = Math.sin(ang) * r;
+      const lush = 0.45 + 0.55 * t;
+      P.r[idx] = t > 0.88 ? 0.82 : 0.08 + 0.16 * lush;
+      P.g[idx] = t > 0.88 ? 0.96 : 0.54 + 0.42 * lush;
+      P.b[idx] = t > 0.88 ? 1.00 : 0.36 + 0.34 * lush;
+      P.tier[idx] = 4; P.ord[idx] = tn; P.size[idx] = 2.1 + Math.random() * 2.1; P.role[idx] = 0;
+    }
+
+    for (let k = 0; k < nRib; k++, idx++) {
+      const st = k % 2, h = Math.pow(Math.random(), 0.92) * 0.96;
+      const th = h * 4.2 * Math.PI * 2 + st * Math.PI;
+      const r = ((1.02 - h * 0.91) * 1.30) + 0.04 + (Math.random() - 0.5) * 0.08;
+      P.x[idx] = Math.cos(th) * r; P.y[idx] = Y_BOT + h * TREE_H; P.z[idx] = Math.sin(th) * r;
+      P.r[idx] = 1.0; P.g[idx] = 0.86; P.b[idx] = st === 0 ? 0.44 : 0.78;
+      P.tier[idx] = 2; P.ord[idx] = h; P.size[idx] = 2.9 + Math.random() * 2.4; P.role[idx] = 1;
+    }
+
+    const cols = [[1, 0.25, 0.36], [1, 0.80, 0.24], [0.35, 0.86, 1], [1, 0.5, 0.8]];
+    for (let k = 0; k < nOrn; k++, idx++) {
+      const h = Math.random() * 0.88, a = Math.random() * Math.PI * 2;
+      const r = (1.0 - h * 0.88) * 1.24;
+      P.x[idx] = Math.cos(a) * r; P.y[idx] = Y_BOT + 0.2 + h * TREE_H * 0.88; P.z[idx] = Math.sin(a) * r;
+      const c = cols[k % 4];
+      P.r[idx] = c[0]; P.g[idx] = c[1]; P.b[idx] = c[2];
+      P.tier[idx] = 4; P.ord[idx] = h; P.size[idx] = 4.6 + Math.random() * 3.2; P.role[idx] = 1;
+    }
+
+    const sy = Y_BOT + TREE_H + 0.16;
+    for (let k = 0; k < nStar; k++, idx++) {
+      const arm = Math.floor(Math.random() * 5), ang = (arm / 5) * Math.PI * 2 + Math.PI / 2;
+      const dist = k < 20 ? 0.02 : Math.pow(Math.random(), 1.4) * 0.28;
+      P.x[idx] = Math.cos(ang) * dist + (Math.random() - 0.5) * 0.04;
+      P.y[idx] = sy + Math.sin(ang) * dist + (Math.random() - 0.5) * 0.04;
+      P.z[idx] = (Math.random() - 0.5) * 0.05;
+      P.r[idx] = 1.0; P.g[idx] = 0.94; P.b[idx] = 0.65;
+      P.tier[idx] = 3; P.ord[idx] = 0.96; P.size[idx] = k < 20 ? 9.2 : (3.2 + Math.random() * 3.2); P.role[idx] = 1;
+    }
+
+    for (let k = 0; k < nBase; k++, idx++) {
+      const a = Math.random() * Math.PI * 2, r = (k % 2 === 0 ? 1.05 : 1.58) + (Math.random() - 0.5) * 0.18;
+      P.x[idx] = Math.cos(a) * r; P.y[idx] = Y_BOT - 0.08; P.z[idx] = Math.sin(a) * r;
+      P.r[idx] = 0.45; P.g[idx] = 0.90; P.b[idx] = 0.80;
+      P.tier[idx] = 4; P.ord[idx] = 0.05; P.size[idx] = 2.0 + Math.random() * 2.0; P.role[idx] = 0;
+    }
+
+    for (; idx < BASE_COUNT; idx++) {
+      const a = Math.random() * Math.PI * 2, r = 0.8 + Math.random() * 1.9;
+      P.x[idx] = Math.cos(a) * r; P.y[idx] = -1.4 + Math.random() * 3.3; P.z[idx] = Math.sin(a) * r;
+      P.r[idx] = 1.0; P.g[idx] = 0.88; P.b[idx] = 0.58;
+      P.tier[idx] = 2; P.ord[idx] = 0.5; P.size[idx] = 2.0 + Math.random() * 2.4; P.role[idx] = 5;
+    }
+  }
+
+  buildStarButterflyCake(SHAPE_CAKE);
+  buildFriendsBears(SHAPE_BEARS);
+  buildStarTree(SHAPE_TREE);
+
+  function recolorCakeTheme(tIdx) {
+    const th = THEMES[tIdx];
+    for (let i = 0; i < BASE_COUNT; i++) {
+      const ct = SHAPE_CAKE.tier[i];
+      if (ct >= 3) continue;
+      const src = ct === 0 ? th.main : (ct === 1 ? th.sub : th.acc);
+      SHAPE_CAKE.r[i] = src[0];
+      SHAPE_CAKE.g[i] = src[1];
+      SHAPE_CAKE.b[i] = src[2];
+    }
+    if (activeShapeKey === "cake" && morphProg >= 1) {
+      for (let i = 0; i < BASE_COUNT; i++) {
+        pColorR[i] = SHAPE_CAKE.r[i];
+        pColorG[i] = SHAPE_CAKE.g[i];
+        pColorB[i] = SHAPE_CAKE.b[i];
+      }
+    }
+  }
+
+  // 运行时缓冲
+  const pPosX = new Float32Array(BASE_COUNT);
+  const pPosY = new Float32Array(BASE_COUNT);
+  const pPosZ = new Float32Array(BASE_COUNT);
+  const pFromX = new Float32Array(BASE_COUNT);
+  const pFromY = new Float32Array(BASE_COUNT);
+  const pFromZ = new Float32Array(BASE_COUNT);
+  const pGalaxyX = new Float32Array(BASE_COUNT);
+  const pGalaxyY = new Float32Array(BASE_COUNT);
+  const pGalaxyZ = new Float32Array(BASE_COUNT);
+
+  const pColorR = new Float32Array(BASE_COUNT);
+  const pColorG = new Float32Array(BASE_COUNT);
+  const pColorB = new Float32Array(BASE_COUNT);
+  const pFromR = new Float32Array(BASE_COUNT);
+  const pFromG = new Float32Array(BASE_COUNT);
+  const pFromB = new Float32Array(BASE_COUNT);
+  const pSize = new Float32Array(SHAPE_CAKE.size);
+  const pPhase = new Float32Array(BASE_COUNT);
+  const pOrd = new Float32Array(SHAPE_CAKE.ord);
+  const pRole = new Float32Array(SHAPE_CAKE.role);
+
+  for (let i = 0; i < BASE_COUNT; i++) {
+    pPhase[i] = Math.random() * Math.PI * 2;
+    const arm = i % 3, u = Math.pow(Math.random(), 0.68);
+    const gr = 1.1 + u * 5.2;
+    const ga = (arm / 3) * Math.PI * 2 + gr * 1.35 + (Math.random() - 0.5) * 1.2;
+    pGalaxyX[i] = Math.cos(ga) * gr;
+    pGalaxyY[i] = (Math.random() - 0.5) * 4.8;
+    pGalaxyZ[i] = Math.sin(ga) * gr;
+  }
+
+  let activeShapeKey = "cake";
+  let morphProg = 1;
+  recolorCakeTheme(0);
+  pColorR.set(SHAPE_CAKE.r); pColorG.set(SHAPE_CAKE.g); pColorB.set(SHAPE_CAKE.b);
+
+  // ==========================================
+  // 4. 盛典流程与多形态切换控制器
+  // ==========================================
+  let stageState = "countdown"; // countdown -> gift -> spiral -> ready
+  let spiralProg = 0;
+  let galaxyBlend = 0, targetGalaxy = 0;
+  let candleLit = true;
+  let rotY = 0, rotX = 0.22, targetRotX = 0.22, velRotY = 0, velRotX = 0;
+  let timers = [];
+
+  function clearTimers() {
+    timers.forEach(clearTimeout);
+    timers = [];
+    document.getElementById("btnShowreel").textContent = "▶ 演播";
+  }
+
+  function getShapePreset(key) {
+    return key === "bears" ? SHAPE_BEARS : (key === "tree" ? SHAPE_TREE : SHAPE_CAKE);
+  }
+
+  function switchToShape(key) {
+    if (targetGalaxy > 0.5) toggleGalaxy(false);
+    activeShapeKey = key;
+    document.querySelectorAll(".m-tab").forEach(t => t.classList.toggle("active", t.dataset.shape === key));
+    miniNotesRing.classList.toggle("visible", key === "bears");
+
+    const P = getShapePreset(key);
+    for (let i = 0; i < BASE_COUNT; i++) {
+      // 赋予星尘爆发扩散中间态让变身更有张力
+      const burst = 1.32 + Math.random() * 0.45;
+      pFromX[i] = pPosX[i] * burst;
+      pFromY[i] = pPosY[i] * burst;
+      pFromZ[i] = pPosZ[i] * burst;
+      pFromR[i] = pColorR[i];
+      pFromG[i] = pColorG[i];
+      pFromB[i] = pColorB[i];
+      pOrd[i] = P.ord[i];
+      pRole[i] = P.role[i];
+      pSize[i] = P.size[i];
+    }
+    spiralProg = 1;
+    morphProg = 0;
+    heroBlessing.classList.add("show");
+
+    if (key === "cake") {
+      targetRotX = 0.22;
+      hbEn.textContent = "— · 00:00 Make a Wish · —";
+      hbCn.textContent = "生日快乐，愿你眼里有光，心里有梦";
+      subCaption.textContent = "轻点屏幕散成星海照片墙 · 或吹熄零点星光烛火";
+    } else if (key === "bears") {
+      targetRotX = 0.34;
+      hbEn.textContent = "— · Wishes & Friends · —";
+      hbCn.textContent = "生日不该只有蛋糕，还有愿望与朋友";
+      subCaption.textContent = "愿行至何处都有清风相候，岁岁常欢愉";
+    } else {
+      targetRotX = 0.10;
+      hbEn.textContent = "— · Starlight Blessing · —";
+      hbCn.textContent = "跨过星河万顷，愿所求皆如愿";
+      subCaption.textContent = "滑动屏幕 360° 旋转视角 · 轻点化作漫天星海";
+    }
+  }
+
+  document.querySelectorAll(".m-tab").forEach(tab => {
+    tab.addEventListener("click", e => {
+      e.stopPropagation();
+      clearTimers();
+      startMusic();
+      if (stageState === "countdown" || stageState === "gift") {
+        cdLayer.classList.add("hidden");
+        giftLayer.classList.remove("active");
+        stageState = "ready";
+      }
+      switchToShape(tab.dataset.shape);
+    });
+  });
+
+  document.querySelectorAll(".orb").forEach(orb => {
+    orb.addEventListener("click", e => {
+      e.stopPropagation();
+      document.querySelectorAll(".orb").forEach(o => o.classList.remove("active"));
+      orb.classList.add("active");
+      currentTheme = Number(orb.dataset.theme);
+      recolorCakeTheme(currentTheme);
+      if (activeShapeKey !== "cake") switchToShape("cake");
+    });
+  });
+
+  function toggleGalaxy(forceVal) {
+    const toGal = forceVal !== undefined ? forceVal : (targetGalaxy < 0.5);
+    targetGalaxy = toGal ? 1 : 0;
+    const btn = document.getElementById("btnScatter");
+    if (toGal) {
+      spiralProg = 1;
+      miniNotesRing.classList.remove("visible");
+      photoWall.classList.add("active");
+      btn.innerHTML = "✦ 聚拢星河";
+      subCaption.textContent = "点一下散成星海 · 轻触任意卡片 3D 翻转查看背面 WISH 祝语";
+    } else {
+      cardSlots.forEach(s => s.classList.remove("focused", "flipped"));
+      photoWall.classList.remove("active", "has-focus");
+      if (activeShapeKey === "bears") miniNotesRing.classList.add("visible");
+      btn.innerHTML = "✦ 散成星海";
+      subCaption.textContent = "祝过生日的你，生日快乐 · 岁岁常安";
+    }
+  }
+
+  // 心形与星冠礼花系统
+  const fwRockets = [];
+  const fwSparks = [];
+  let nextAmbientFw = performance.now() + 3500;
+
+  function launchHeartOrStarFw(tx, ty, forceHeart) {
+    const x = tx ?? W * (0.16 + Math.random() * 0.68);
+    const y = ty ?? H * (0.14 + Math.random() * 0.24);
+    const cols = [[255, 208, 132], [255, 148, 192], [150, 222, 255], [210, 165, 255]];
+    fwRockets.push({
+      x, y: H * 0.78, ty: y,
+      vy: -(7.2 + Math.random() * 2.2),
+      col: cols[Math.floor(Math.random() * cols.length)],
+      heart: forceHeart ?? (Math.random() < 0.55)
+    });
+  }
+
+  function explodeFw(rk) {
+    const N = 78;
+    for (let i = 0; i < N; i++) {
+      const t = (i / N) * Math.PI * 2;
+      let vx, vy;
+      if (rk.heart) {
+        const hx = 16 * Math.pow(Math.sin(t), 3);
+        const hy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+        const sc = (isMobile ? 0.16 : 0.21) * (0.9 + Math.random() * 0.16);
+        vx = hx * sc; vy = hy * sc;
+      } else {
+        const sp = 1.5 + Math.random() * 3.5;
+        vx = Math.cos(t) * sp; vy = Math.sin(t) * sp;
+      }
+      fwSparks.push({
+        x: rk.x, y: rk.ty, px: rk.x, py: rk.ty,
+        vx, vy, col: rk.col, alpha: 0.96,
+        decay: 0.010 + Math.random() * 0.007
+      });
+    }
+  }
+
+  function unboxNow(fromClick) {
+    if (stageState !== "gift") return;
+    if (fromClick) startMusic();
+    giftBox.classList.add("bursting");
+    launchHeartOrStarFw(W * 0.5, H * 0.24, true);
+    setTimeout(() => {
+      giftLayer.classList.remove("active");
+      giftBox.classList.remove("bursting");
+      stageState = "spiral";
+      spiralProg = 0.04;
+      heroBlessing.classList.add("show");
+      subCaption.textContent = "零点星光，正在为你一圈圈亮起生日蛋糕……";
+    }, 480);
+  }
+  giftLayer.addEventListener("click", () => unboxNow(true));
+
+  function runIntroOrShowreel(fullShowreel) {
+    clearTimers();
+    if (fullShowreel) document.getElementById("btnShowreel").textContent = "⏳ 演播中";
+
+    letterModal.classList.remove("open");
+    toggleGalaxy(false);
+    miniNotesRing.classList.remove("visible");
+    heroBlessing.classList.remove("show");
+    candleLit = true;
+    activeShapeKey = "cake";
+    document.querySelectorAll(".m-tab").forEach(t => t.classList.toggle("active", t.dataset.shape === "cake"));
+    pPosX.set(SHAPE_CAKE.x); pPosY.set(SHAPE_CAKE.y); pPosZ.set(SHAPE_CAKE.z);
+    pColorR.set(SHAPE_CAKE.r); pColorG.set(SHAPE_CAKE.g); pColorB.set(SHAPE_CAKE.b);
+    pOrd.set(SHAPE_CAKE.ord); pRole.set(SHAPE_CAKE.role); pSize.set(SHAPE_CAKE.size);
+    morphProg = 1;
+
+    stageState = "countdown";
+    spiralProg = 0;
+    cdSub.textContent = "TONIGHT · COUNTDOWN";
+    cdTime.textContent = "23 : 59 : 58";
+    cdLayer.classList.remove("hidden");
+    giftLayer.classList.remove("active");
+    subCaption.textContent = "零点将至，为你准备了一份跨过星河的礼物";
+
+    timers.push(setTimeout(() => { cdTime.textContent = "23 : 59 : 59"; }, 800));
+    timers.push(setTimeout(() => {
+      cdSub.textContent = "H A P P Y   B I R T H D A Y";
+      cdTime.textContent = "00 : 00 : 00";
+    }, 1600));
+    timers.push(setTimeout(() => {
+      cdLayer.classList.add("hidden");
+      stageState = "gift";
+      giftLayer.classList.add("active");
+      subCaption.textContent = "您有一份零点星光礼包，轻触即可拆开";
+    }, 2450));
+    timers.push(setTimeout(() => {
+      if (stageState === "gift") unboxNow(false);
+    }, 4300));
+
+    if (fullShowreel) {
+      timers.push(setTimeout(() => toggleGalaxy(true), 8800));
+      timers.push(setTimeout(() => { if (cardSlots[2]) cardSlots[2].click(); }, 11000));
+      timers.push(setTimeout(() => {
+        if (cardSlots[2]) cardSlots[2].click();
+        toggleGalaxy(false);
+        switchToShape("bears");
+      }, 14200));
+      timers.push(setTimeout(() => {
+        switchToShape("cake");
+      }, 18200));
+      timers.push(setTimeout(() => {
+        candleLit = false;
+        launchHeartOrStarFw(W * 0.32, H * 0.24, true);
+        launchHeartOrStarFw(W * 0.68, H * 0.22, true);
+        hbCn.textContent = "愿你所愿皆如愿 · 岁岁常欢愉";
+        subCaption.textContent = "这颗星星替你保守秘密 · 轻点夜空绽放心形烟花";
+        document.getElementById("btnShowreel").textContent = "▶ 演播";
+      }, 21000));
+    }
+  }
+
+  document.getElementById("btnScatter").addEventListener("click", e => {
+    e.stopPropagation(); clearTimers(); startMusic();
+    if (stageState !== "ready") { cdLayer.classList.add("hidden"); giftLayer.classList.remove("active"); stageState = "ready"; spiralProg = 1; }
+    toggleGalaxy();
+  });
+
+  document.getElementById("btnBlow").addEventListener("click", e => {
+    e.stopPropagation(); clearTimers(); startMusic();
+    if (targetGalaxy > 0.5) toggleGalaxy(false);
+    spiralProg = 1;
+    candleLit = !candleLit;
+    if (!candleLit) {
+      launchHeartOrStarFw(W * 0.35, H * 0.25, true);
+      launchHeartOrStarFw(W * 0.65, H * 0.23, true);
+      hbCn.textContent = "愿你所愿，皆如愿";
+      subCaption.textContent = "星火已化作漫天心形烟花 · 轻点夜空继续燃放";
+    } else {
+      hbCn.textContent = "生日快乐，愿你眼里有光，心里有梦";
+      subCaption.textContent = "星光烛火已重新为你点亮";
+    }
+  });
+
+  document.getElementById("btnShowreel").addEventListener("click", e => {
+    e.stopPropagation(); startMusic(); runIntroOrShowreel(true);
+  });
+
+  document.getElementById("btnUpload").addEventListener("click", e => { e.stopPropagation(); fileInput.click(); });
+  fileInput.addEventListener("change", e => {
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+    files.slice(0, 6).forEach((f, idx) => {
+      const r = new FileReader();
+      r.onload = ev => { if (cardImgs[idx]) cardImgs[idx].src = ev.target.result; };
+      r.readAsDataURL(f);
+    });
+    if (targetGalaxy < 0.5) toggleGalaxy(true);
+    fileInput.value = "";
+  });
+
+  document.getElementById("btnPure").addEventListener("click", e => { e.stopPropagation(); document.body.classList.add("pure-mode"); });
+  document.getElementById("exitPureBtn").addEventListener("click", e => { e.stopPropagation(); document.body.classList.remove("pure-mode"); });
+
+  runIntroOrShowreel(false);
+
+  // ==========================================
+  // 5. 3D 粒子状态更新与触控交互
+  // ==========================================
+  function easeInOut(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+
+  function updateParticles(now, dtSec) {
+    const tSec = now * 0.001;
+    if (stageState === "spiral") {
+      spiralProg = Math.min(1, spiralProg + dtSec * 0.34);
+      if (spiralProg >= 1) {
+        stageState = "ready";
+        subCaption.textContent = "轻点屏幕散成漫天星海 · 顶部可切换小熊朋友与星树";
+      }
+    }
+
+    if (morphProg < 1) {
+      morphProg = Math.min(1, morphProg + dtSec * 0.72);
+    }
+    const me = easeInOut(morphProg);
+    const P = getShapePreset(activeShapeKey);
+
+    galaxyBlend += (targetGalaxy - galaxyBlend) * Math.min(1, dtSec * 3.8);
+    if (!isDragging) {
+      rotX += (targetRotX - rotX) * Math.min(1, dtSec * 2.2);
+    }
+
+    const gSpin = tSec * 0.08;
+    const cg = Math.cos(gSpin), sg = Math.sin(gSpin);
+
+    for (let i = 0; i < BASE_COUNT; i++) {
+      let tx = P.x[i], ty = P.y[i], tz = P.z[i];
+      if (P.role[i] === 2) {
+        ty += Math.sin(tSec * 5.2 + pPhase[i]) * 0.04;
+      } else if (P.role[i] === 5) {
+        ty = -1.2 + ((ty + 1.2 + tSec * 0.18 + pPhase[i]) % 2.8);
+      }
+
+      if (morphProg < 1) {
+        const sw = Math.sin(morphProg * Math.PI) * 0.9;
+        const cs = Math.cos(sw), sn = Math.sin(sw);
+        const fx = pFromX[i] * cs - pFromZ[i] * sn;
+        const fz = pFromX[i] * sn + pFromZ[i] * cs;
+        tx = fx + (tx - fx) * me;
+        ty = pFromY[i] + (ty - pFromY[i]) * me;
+        tz = fz + (tz - fz) * me;
+
+        pColorR[i] = pFromR[i] + (P.r[i] - pFromR[i]) * me;
+        pColorG[i] = pFromG[i] + (P.g[i] - pFromG[i]) * me;
+        pColorB[i] = pFromB[i] + (P.b[i] - pFromB[i]) * me;
+      }
+
+      const gx = pGalaxyX[i] * cg - pGalaxyZ[i] * sg;
+      const gy = pGalaxyY[i] + Math.sin(tSec + pPhase[i]) * 0.08;
+      const gz = pGalaxyX[i] * sg + pGalaxyZ[i] * cg;
+
+      pPosX[i] = tx + (gx - tx) * galaxyBlend;
+      pPosY[i] = ty + (gy - ty) * galaxyBlend;
+      pPosZ[i] = tz + (gz - tz) * galaxyBlend;
+    }
+  }
+
+  let isDragging = false, downX = 0, downY = 0, lastX = 0, lastY = 0, movedDist = 0, downTime = 0;
+
+  touchLayer.addEventListener("pointerdown", e => {
+    isDragging = true;
+    downX = lastX = e.clientX; downY = lastY = e.clientY;
+    movedDist = 0; downTime = performance.now();
+    touchLayer.setPointerCapture(e.pointerId);
+  });
+
+  touchLayer.addEventListener("pointermove", e => {
+    if (!isDragging) return;
+    const dx = e.clientX - lastX, dy = e.clientY - lastY;
+    lastX = e.clientX; lastY = e.clientY;
+    movedDist = Math.hypot(e.clientX - downX, e.clientY - downY);
+    if (movedDist > 5) {
+      velRotY = dx * 0.0065; velRotX = dy * 0.0042;
+      rotY += velRotY;
+      rotX = Math.max(-0.18, Math.min(0.68, rotX + velRotX));
+    }
+  });
+
+  touchLayer.addEventListener("pointerup", e => {
+    if (!isDragging) return;
+    isDragging = false;
+    if (movedDist < 9 && (performance.now() - downTime) < 420 && stageState === "ready") {
+      clearTimers();
+      if (!candleLit) {
+        // 吹灭蜡烛后的夜空模式：点击屏幕任意处绽放浪漫心形烟花！
+        launchHeartOrStarFw(e.clientX, e.clientY, true);
+      } else {
+        toggleGalaxy();
+      }
+    }
+  });
+  touchLayer.addEventListener("pointercancel", () => { isDragging = false; });
+
+  // ==========================================
+  // 6. WebGL1 GPU HDR 着色器渲染引擎
+  // ==========================================
+  let gl = glCanvas.getContext("webgl", { alpha: true, antialias: true, premultipliedAlpha: false })
+        || glCanvas.getContext("experimental-webgl", { alpha: true });
+
+  let glProg = null;
+  let interleavedData = new Float32Array(BASE_COUNT * 10);
+  let glBuffer = null;
+  let uMatLoc, uTimeLoc, uDprLoc, uCamDistLoc, uSpiralLoc, uCandleLoc, uGalLoc;
+
+  function initWebGL() {
+    if (!gl) return false;
+    const vsSrc = `
+      attribute vec3 aPos;
+      attribute vec3 aCol;
+      attribute float aSize;
+      attribute float aPhase;
+      attribute float aOrd;
+      attribute float aRole;
+
+      uniform mat4 uProjView;
+      uniform float uTime;
+      uniform float uDpr;
+      uniform float uCamDist;
+      uniform float uSpiral;
+      uniform float uCandle;
+      uniform float uGal;
+
+      varying vec3 vCol;
+      varying float vAlpha;
+
+      void main() {
+        float reveal = clamp((uSpiral - aOrd) * 14.0, 0.0, 1.0);
+        if (uGal > 0.05) reveal = 1.0;
+        if (aRole > 3.5 && aRole < 4.5 && uCandle < 0.5 && uGal < 0.2) {
+          reveal *= 0.05;
+        }
+
+        vec4 clip = uProjView * vec4(aPos, 1.0);
+        gl_Position = clip;
+
+        float depth = max(0.6, clip.w);
+        float twinkle = 0.74 + 0.26 * sin(uTime * 3.8 + aPhase * 6.2831);
+        float edgeBoost = uSpiral < 0.99 ? (1.0 + 0.8 * exp(-pow((uSpiral - aOrd) * 20.0 - 1.0, 2.0))) : 1.0;
+
+        float ptSize = aSize * uDpr * (uCamDist / depth) * (0.88 + 0.18 * twinkle) * edgeBoost * reveal;
+        gl_PointSize = clamp(ptSize, 0.0, 58.0);
+
+        float distFade = clamp(1.42 - (depth - uCamDist) * 0.22, 0.28, 1.15);
+        vCol = aCol * (0.86 + 0.30 * twinkle) * edgeBoost;
+        vAlpha = distFade * reveal;
+      }
+    `;
+    const fsSrc = `
+      precision mediump float;
+      varying vec3 vCol;
+      varying float vAlpha;
+      void main() {
+        if (vAlpha < 0.01) discard;
+        vec2 uv = gl_PointCoord * 2.0 - 1.0;
+        float r2 = dot(uv, uv);
+        if (r2 > 1.0) discard;
+        float core = exp(-r2 * 12.5);
+        float halo = exp(-r2 * 3.1) * 0.68;
+        vec3 col = vCol * halo + mix(vCol, vec3(1.0, 0.99, 0.96), 0.75) * core;
+        gl_FragColor = vec4(col, clamp((core + halo) * vAlpha, 0.0, 1.0));
+      }
+    `;
+    const compile = (type, src) => {
+      const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+      return gl.getShaderParameter(s, gl.COMPILE_STATUS) ? s : null;
+    };
+    const vs = compile(gl.VERTEX_SHADER, vsSrc), fs = compile(gl.FRAGMENT_SHADER, fsSrc);
+    if (!vs || !fs) { gl = null; return false; }
+
+    glProg = gl.createProgram();
+    gl.attachShader(glProg, vs); gl.attachShader(glProg, fs); gl.linkProgram(glProg);
+    if (!gl.getProgramParameter(glProg, gl.LINK_STATUS)) { gl = null; return false; }
+
+    gl.useProgram(glProg);
+    glBuffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, glBuffer);
+    gl.bufferData(gl.ARRAY_BUFFER, interleavedData.byteLength, gl.DYNAMIC_DRAW);
+
+    const FSIZE = 4, STRIDE = 10 * FSIZE;
+    const bind = (n, sz, off) => {
+      const loc = gl.getAttribLocation(glProg, n);
+      if (loc >= 0) { gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, sz, gl.FLOAT, false, STRIDE, off * FSIZE); }
+    };
+    bind("aPos", 3, 0); bind("aCol", 3, 3); bind("aSize", 1, 6); bind("aPhase", 1, 7); bind("aOrd", 1, 8); bind("aRole", 1, 9);
+
+    uMatLoc = gl.getUniformLocation(glProg, "uProjView");
+    uTimeLoc = gl.getUniformLocation(glProg, "uTime");
+    uDprLoc = gl.getUniformLocation(glProg, "uDpr");
+    uCamDistLoc = gl.getUniformLocation(glProg, "uCamDist");
+    uSpiralLoc = gl.getUniformLocation(glProg, "uSpiral");
+    uCandleLoc = gl.getUniformLocation(glProg, "uCandle");
+    uGalLoc = gl.getUniformLocation(glProg, "uGal");
+
+    gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE); gl.disable(gl.DEPTH_TEST);
+    return true;
+  }
+  initWebGL();
+
+  function resize() {
+    W = window.innerWidth; H = window.innerHeight;
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    bgCanvas.width = Math.floor(W * DPR); bgCanvas.height = Math.floor(H * DPR);
+    bgCtx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    glCanvas.width = Math.floor(W * DPR); glCanvas.height = Math.floor(H * DPR);
+    if (gl) gl.viewport(0, 0, glCanvas.width, glCanvas.height);
+    layoutMacaronNotes();
+  }
+  window.addEventListener("resize", resize);
+  resize();
+
+  function buildProjViewMatrix(aspect, fovRad, camDist, rx, ry, yOffset) {
+    const f = 1.0 / Math.tan(fovRad * 0.5), near = 0.1, far = 40.0, nf = 1 / (near - far);
+    const cx = Math.cos(rx), sx = Math.sin(rx), cy = Math.cos(ry), sy = Math.sin(ry);
+    const r00 = cy, r01 = 0, r02 = sy;
+    const r10 = sx * sy, r11 = cx, r12 = -sx * cy;
+    const r20 = -cx * sy, r21 = sx, r22 = cx * cy;
+    const p00 = f / aspect, p11 = f, p22 = (far + near) * nf, p23 = -1, p32 = (2 * far * near) * nf;
+    return new Float32Array([
+      p00 * r00, p11 * r10, p22 * r20, p23 * r20,
+      p00 * r01, p11 * r11, p22 * r21, p23 * r21,
+      p00 * r02, p11 * r12, p22 * r22, p23 * r22,
+      0, p11 * yOffset, p22 * (-camDist) + p32, p23 * (-camDist)
+    ]);
+  }
+
+  function renderWebGL(now) {
+    if (!gl || !glProg) return;
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    if (stageState === "countdown" || stageState === "gift") return;
+
+    const aspect = W / Math.max(1, H);
+    let camDist = aspect < 0.75 ? 7.45 : (aspect < 1.0 ? 6.35 : 5.45);
+    if (activeShapeKey === "bears") camDist = aspect < 0.75 ? 9.60 : 6.20;
+    const yOffset = activeShapeKey === "bears" ? 0.02 : 0.05;
+    const mat = buildProjViewMatrix(aspect, 0.76, camDist, rotX, rotY, yOffset);
+
+    let ptr = 0;
+    for (let i = 0; i < BASE_COUNT; i++) {
+      interleavedData[ptr++] = pPosX[i];
+      interleavedData[ptr++] = pPosY[i];
+      interleavedData[ptr++] = pPosZ[i];
+      interleavedData[ptr++] = pColorR[i];
+      interleavedData[ptr++] = pColorG[i];
+      interleavedData[ptr++] = pColorB[i];
+      interleavedData[ptr++] = pSize[i];
+      interleavedData[ptr++] = pPhase[i];
+      interleavedData[ptr++] = pOrd[i];
+      interleavedData[ptr++] = pRole[i];
+    }
+
+    gl.useProgram(glProg);
+    gl.uniformMatrix4fv(uMatLoc, false, mat);
+    gl.uniform1f(uTimeLoc, now * 0.001);
+    gl.uniform1f(uDprLoc, DPR);
+    gl.uniform1f(uCamDistLoc, camDist);
+    gl.uniform1f(uSpiralLoc, spiralProg);
+    gl.uniform1f(uCandleLoc, candleLit ? 1.0 : 0.0);
+    gl.uniform1f(uGalLoc, galaxyBlend);
+
+    gl.bindBuffer(gl.ARRAY_BUFFER, glBuffer);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, interleavedData);
+    gl.drawArrays(gl.POINTS, 0, BASE_COUNT);
+  }
+
+  // ==========================================
+  // 7. 融合天幕：夜海波光 + 斜贯银河 + 星座流星 + 散景光斑 + 心形烟花
+  // ==========================================
+  const bgStars = Array.from({ length: 130 }, () => ({
+    x: Math.random(), y: Math.random() * 0.68,
+    r: 0.5 + Math.random() * 1.4, ph: Math.random() * Math.PI * 2, sp: 0.8 + Math.random() * 2.0
+  }));
+  const CONSTELL = [
+    [[0.13, 0.20], [0.18, 0.17], [0.23, 0.21], [0.26, 0.26]],
+    [[0.75, 0.18], [0.81, 0.15], [0.86, 0.20], [0.83, 0.26]]
+  ];
+  let meteor = { x: -100, y: -100, vx: 0, vy: 0, life: 0, nextAt: 2200 };
+
+  function renderFusionAtmosphere(now, dtSec) {
+    const tSec = now * 0.001;
+    const seaY = H * 0.72;
+    bgCtx.globalCompositeOperation = "source-over";
+
+    const skyG = bgCtx.createLinearGradient(0, 0, 0, H);
+    skyG.addColorStop(0.0, "#040614");
+    skyG.addColorStop(0.50, "#0d1333");
+    skyG.addColorStop(0.72, "#1c1b42");
+    skyG.addColorStop(1.0, "#06091a");
+    bgCtx.fillStyle = skyG;
+    bgCtx.fillRect(0, 0, W, H);
+
+    // 海平线柔和星辉光晕
+    bgCtx.globalCompositeOperation = "lighter";
+    const rg = bgCtx.createRadialGradient(W * 0.5, seaY, 10, W * 0.5, seaY, Math.min(W, H) * 0.55);
+    rg.addColorStop(0.0, "rgba(255, 185, 138, 0.16)");
+    rg.addColorStop(0.5, "rgba(120, 115, 215, 0.08)");
+    rg.addColorStop(1.0, "rgba(0, 0, 0, 0)");
+    bgCtx.fillStyle = rg;
+    bgCtx.fillRect(0, seaY - H * 0.3, W, H * 0.5);
+
+    for (const s of bgStars) {
+      const tw = 0.3 + 0.7 * (0.5 + 0.5 * Math.sin(tSec * s.sp + s.ph));
+      bgCtx.fillStyle = `rgba(240, 236, 255, ${(tw * 0.72).toFixed(3)})`;
+      bgCtx.beginPath(); bgCtx.arc(s.x * W, s.y * H, s.r, 0, Math.PI * 2); bgCtx.fill();
+    }
+
+    bgCtx.strokeStyle = "rgba(245, 215, 155, 0.20)";
+    bgCtx.lineWidth = 0.9;
+    for (const poly of CONSTELL) {
+      bgCtx.beginPath();
+      poly.forEach(([px, py], i) => i === 0 ? bgCtx.moveTo(px * W, py * H) : bgCtx.lineTo(px * W, py * H));
+      bgCtx.stroke();
+    }
+
+    // 夜海碎金波光
+    for (let w = 0; w < 26; w++) {
+      const wy = seaY + 6 + (w / 26) * (H * 0.18);
+      const wx = W * 0.5 + Math.sin(tSec * 1.3 + w * 1.9) * W * 0.22;
+      const lw = 10 + (w % 4) * 8;
+      bgCtx.strokeStyle = `rgba(255, 210, 150, ${(0.12 * (1 - w / 26)).toFixed(3)})`;
+      bgCtx.lineWidth = 1.1;
+      bgCtx.beginPath(); bgCtx.moveTo(wx - lw, wy); bgCtx.lineTo(wx + lw, wy); bgCtx.stroke();
+    }
+
+    // 许愿流星
+    if (now > meteor.nextAt && meteor.life <= 0) {
+      meteor.x = W * (0.2 + Math.random() * 0.5);
+      meteor.y = H * (0.07 + Math.random() * 0.15);
+      meteor.vx = 5.6; meteor.vy = 2.4; meteor.life = 1.0;
+      meteor.nextAt = now + 3800 + Math.random() * 3200;
+    }
+    if (meteor.life > 0) {
+      meteor.x += meteor.vx * (dtSec * 60);
+      meteor.y += meteor.vy * (dtSec * 60);
+      meteor.life -= 0.018 * (dtSec * 60);
+      if (meteor.life > 0) {
+        const lg = bgCtx.createLinearGradient(meteor.x, meteor.y, meteor.x - 75, meteor.y - 32);
+        lg.addColorStop(0, `rgba(255,250,235,${meteor.life.toFixed(3)})`);
+        lg.addColorStop(1, "rgba(255,215,160,0)");
+        bgCtx.strokeStyle = lg; bgCtx.lineWidth = 1.8;
+        bgCtx.beginPath(); bgCtx.moveTo(meteor.x, meteor.y); bgCtx.lineTo(meteor.x - 75, meteor.y - 32); bgCtx.stroke();
+      }
+    }
+
+    // 远景与心形烟花
+    if (stageState === "ready" && now > nextAmbientFw) {
+      launchHeartOrStarFw();
+      nextAmbientFw = now + 2400 + Math.random() * 2000;
+    }
+    for (let i = fwRockets.length - 1; i >= 0; i--) {
+      const rk = fwRockets[i];
+      rk.y += rk.vy * (dtSec * 60);
+      bgCtx.fillStyle = `rgba(${rk.col[0]},${rk.col[1]},${rk.col[2]},0.85)`;
+      bgCtx.beginPath(); bgCtx.arc(rk.x, rk.y, 2.0, 0, Math.PI * 2); bgCtx.fill();
+      if (rk.y <= rk.ty) { explodeFw(rk); fwRockets.splice(i, 1); }
+    }
+    for (let i = fwSparks.length - 1; i >= 0; i--) {
+      const sp = fwSparks[i];
+      sp.px = sp.x; sp.py = sp.y;
+      sp.x += sp.vx * (dtSec * 60);
+      sp.y += sp.vy * (dtSec * 60);
+      sp.vx *= Math.pow(0.962, dtSec * 60);
+      sp.vy = sp.vy * Math.pow(0.962, dtSec * 60) + 0.035 * (dtSec * 60);
+      sp.alpha -= sp.decay * (dtSec * 60);
+      if (sp.alpha <= 0.02) { fwSparks.splice(i, 1); continue; }
+      bgCtx.strokeStyle = `rgba(${sp.col[0]},${sp.col[1]},${sp.col[2]},${(sp.alpha * 0.78).toFixed(3)})`;
+      bgCtx.lineWidth = 1.4;
+      bgCtx.lineCap = "round";
+      bgCtx.beginPath(); bgCtx.moveTo(sp.px, sp.py); bgCtx.lineTo(sp.x, sp.y); bgCtx.stroke();
+    }
+  }
+
+  // ==========================================
+  // 8. 主循环
+  // ==========================================
+  let lastTime = performance.now();
+  function tick(now) {
+    requestAnimationFrame(tick);
+    const dtSec = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+    lastTime = now;
+
+    if (!isDragging) {
+      rotY += 0.0038 * (dtSec * 60) + velRotY;
+      velRotY *= Math.pow(0.93, dtSec * 60);
+      velRotX *= Math.pow(0.90, dtSec * 60);
+    }
+
+    updateParticles(now, dtSec);
+    renderFusionAtmosphere(now, dtSec);
+    renderWebGL(now);
+  }
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
